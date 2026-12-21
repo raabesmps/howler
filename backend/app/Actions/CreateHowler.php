@@ -27,7 +27,7 @@ class CreateHowler
         ['howler' => $howler, 'token' => $token] = Howler::createSealed($message, $recipientName);
 
         $hasVoice = false;
-        if ($this->voice->enabled() && $this->budget->reserve()) {
+        if ($this->voice->enabled()) {
             $hasVoice = $this->attachVoice($howler, $message);
         }
 
@@ -40,12 +40,12 @@ class CreateHowler
     private function attachVoice(Howler $howler, string $message): bool
     {
         $started = hrtime(true);
-        $voice = $this->voice->generate($message);
+        // Each call to the provider reserves its own share of the daily budget inside generate() (ADR-008).
+        $voice = $this->voice->generate($message, $this->budget);
         if ($voice === null) {
-            Metrics::increment(Metrics::VOICE_FAILED);
-            // The attempt was reserved before the call (VoiceBudget). It goes back only when the request provably never left; a call that was charged and then failed stays counted.
-            if (! $this->voice->reachedProvider()) {
-                $this->budget->release();
+            // Refused by the ceiling before any try is not a failed voice; a try that was made and did not work is.
+            if ($this->voice->callsMade() > 0) {
+                Metrics::increment(Metrics::VOICE_FAILED);
             }
 
             return false;

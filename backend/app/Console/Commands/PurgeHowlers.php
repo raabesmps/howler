@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Storage;
  * The retention policy of ADR-003, run every hour:
  *  1. sealed howlers past their expiry become expired and lose their content;
  *  2. tombstones (burned or expired rows) older than TOMBSTONE_DAYS are deleted;
- *  3. audio files that no sealed howler points to are deleted.
+ *  3. audio files that no sealed howler points to are deleted;
+ *  4. idempotency keys past their window are deleted (ADR-009).
  */
 class PurgeHowlers extends Command
 {
@@ -23,7 +24,7 @@ class PurgeHowlers extends Command
 
     protected $signature = 'howlers:purge';
 
-    protected $description = 'Expire overdue howlers, delete old tombstones and orphaned audio files';
+    protected $description = 'Expire overdue howlers, delete old tombstones, orphaned audio files and expired idempotency keys';
 
     public function handle(): int
     {
@@ -31,8 +32,9 @@ class PurgeHowlers extends Command
         Metrics::increment(Metrics::EXPIRED, $expired); // the counters are the product's history: nothing here deletes them
         $tombstones = $this->deleteOldTombstones();
         $orphans = $this->deleteOrphanedAudio();
+        $keys = DB::table('idempotency_keys')->where('expires_at', '<=', now())->delete();
 
-        $this->info("expired {$expired}, tombstones deleted {$tombstones}, orphaned audio files deleted {$orphans}");
+        $this->info("expired {$expired}, tombstones deleted {$tombstones}, orphaned audio files deleted {$orphans}, idempotency keys deleted {$keys}");
 
         return self::SUCCESS;
     }

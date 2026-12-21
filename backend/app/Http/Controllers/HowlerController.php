@@ -10,6 +10,8 @@ use App\Exceptions\HowlerNotOpenable;
 use App\Http\Requests\StoreHowlerRequest;
 use App\Models\Howler;
 use App\Models\HowlerReport;
+use App\Services\IdempotencyVault;
+use App\Services\IdempotentCreation;
 use App\Services\Metrics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,20 +19,60 @@ use Illuminate\Validation\Rule;
 
 class HowlerController extends Controller
 {
-    /** Creates a sealed howler. The token is in this response and nowhere else: only its hash is stored. */
-    public function store(StoreHowlerRequest $request, CreateHowler $create): JsonResponse
+    /**
+     * Creates a sealed howler. The token is in this response and nowhere else: only its hash is stored.
+     *
+     * With an Idempotency-Key header a retry of the same attempt gets the same answer and creates and pays nothing again
+     * (ADR-009); without it the request behaves as it always did.
+     */
+    public function store(StoreHowlerRequest $request, CreateHowler $create, IdempotentCreation $idempotent): JsonResponse
     {
-        ['howler' => $howler, 'token' => $token, 'voice' => $voice] = $create(
-            $request->validated('message'),
-            $request->validated('recipient_name'),
-        );
+        $message = $request->validated('message');
+        $recipient = $request->validated('recipient_name');
+        $make = function () use ($create, $message, $recipient): array {
+            ['howler' => $howler, 'token' => $token, 'voice' => $voice] = $create($message, $recipient);
 
-        return response()->json([
-            'token' => $token,
-            'recipient_name' => $howler->recipient_name,
-            'expires_at' => $howler->expires_at->toIso8601String(),
-            'voice' => $voice,
-        ], 201)->header('Cache-Control', 'no-store');
+            return [
+                'token' => $token,
+                'recipient_name' => $howler->recipient_name,
+                'expires_at' => $howler->expires_at->toIso8601String(),
+                'voice' => $voice,
+            ];
+        };
+
+        $key = $request->header('Idempotency-Key');
+        if ($key === null) {
+            return response()->json($make(), 201)->header('Cache-Control', 'no-store');
+        }
+        if (! is_string($key) || preg_match('/^[A-Za-z0-9_-]{16,80}$/', $key) !== 1) {
+            return response()->json([
+                'message' => 'The Idempotency-Key header must be 16 to 80 letters, digits, hyphens or underscores.',
+                'errors' => ['idempotency_key' => ['invalid']],
+            ], 422)->header('Cache-Control', 'no-store');
+        }
+
+        $result = $idempotent->run($key, IdempotencyVault::payloadHash($message, $recipient), $make);
+
+        return match ($result['outcome']) {
+            IdempotentCreation::OUTCOME_CREATED => response()->json($result['body'], 201)->header('Cache-Control', 'no-store'),
+            IdempotentCreation::OUTCOME_REPLAYED => $this->replayed($result['body']),
+            IdempotentCreation::OUTCOME_IN_PROGRESS => response()->json(
+                ['message' => 'This howler is still being created.', 'code' => 'idempotency_in_progress'],
+                409,
+            )->header('Retry-After', '2')->header('Cache-Control', 'no-store'),
+            default => response()->json(
+                ['message' => 'This Idempotency-Key was already used for a different howler.', 'code' => 'idempotency_conflict'],
+                409,
+            )->header('Cache-Control', 'no-store'),
+        };
+    }
+
+    /** @param array<string, mixed> $body */
+    private function replayed(array $body): JsonResponse
+    {
+        Metrics::increment(Metrics::IDEMPOTENT_REPLAY);
+
+        return response()->json($body, 201)->header('Cache-Control', 'no-store')->header('Idempotent-Replayed', 'true');
     }
 
     /**

@@ -70,6 +70,7 @@ class HowlerStats extends Command
             ['opened / created', $pct($t[Metrics::OPENED], $t[Metrics::CREATED])],
             ['expired / created', $pct($t[Metrics::EXPIRED], $t[Metrics::CREATED])],
             ['reported / created', $pct($t[Metrics::REPORTED], $t[Metrics::CREATED])],
+            ['creations answered from an idempotency key (retries)', (string) $t[Metrics::IDEMPOTENT_REPLAY]],
             ['without server voice (fallback) / created', $pct($t[Metrics::VOICE_FALLBACK], $t[Metrics::CREATED])],
             ['voice attempts that failed / attempts', $pct($t[Metrics::VOICE_FAILED], $attempts)],
             ['average voice cost', $cost],

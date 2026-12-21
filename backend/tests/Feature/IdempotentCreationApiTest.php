@@ -147,7 +147,7 @@ class IdempotentCreationApiTest extends TestCase
         // another request claimed the key a moment ago and has not stored its answer
         DB::table('idempotency_keys')->insert([
             'key_hash' => IdempotencyVault::lookupHash(self::KEY),
-            'payload_hash' => IdempotencyVault::payloadHash('Clean your room', 'Ana'),
+            'payload_hash' => IdempotencyVault::payloadHash(self::KEY, 'Clean your room', 'Ana'),
             'created_at' => now(), 'expires_at' => now()->addMinutes(10),
         ]);
 

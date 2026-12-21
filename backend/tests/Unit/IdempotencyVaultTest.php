@@ -47,9 +47,27 @@ class IdempotencyVaultTest extends TestCase
 
     public function test_the_payload_hash_tells_a_retry_from_a_reused_key(): void
     {
-        $this->assertSame(IdempotencyVault::payloadHash('Hi', 'Ana'), IdempotencyVault::payloadHash('Hi', 'Ana'));
-        $this->assertNotSame(IdempotencyVault::payloadHash('Hi', 'Ana'), IdempotencyVault::payloadHash('Hi!', 'Ana'));
-        $this->assertNotSame(IdempotencyVault::payloadHash('Hi', 'Ana'), IdempotencyVault::payloadHash('Hi', null));
-        $this->assertNotSame(IdempotencyVault::payloadHash('ab', 'c'), IdempotencyVault::payloadHash('a', 'bc'), 'the boundary between the two fields counts');
+        $k = self::KEY;
+        $this->assertSame(IdempotencyVault::payloadHash($k, 'Hi', 'Ana'), IdempotencyVault::payloadHash($k, 'Hi', 'Ana'));
+        $this->assertNotSame(IdempotencyVault::payloadHash($k, 'Hi', 'Ana'), IdempotencyVault::payloadHash($k, 'Hi!', 'Ana'));
+        $this->assertNotSame(IdempotencyVault::payloadHash($k, 'Hi', 'Ana'), IdempotencyVault::payloadHash($k, 'Hi', null));
+        $this->assertNotSame(IdempotencyVault::payloadHash($k, 'ab', 'c'), IdempotencyVault::payloadHash($k, 'a', 'bc'), 'the boundary between the two fields counts');
+    }
+
+    public function test_the_payload_hash_is_normalised_so_every_caller_agrees(): void
+    {
+        $k = self::KEY;
+        $this->assertSame(IdempotencyVault::payloadHash($k, 'Hi', 'Ana'), IdempotencyVault::payloadHash($k, '  Hi ', ' Ana '));
+        $this->assertSame(IdempotencyVault::payloadHash($k, 'Hi', null), IdempotencyVault::payloadHash($k, 'Hi', '   '), 'an empty name is no name');
+    }
+
+    public function test_the_payload_hash_is_keyed_so_a_dump_cannot_confirm_a_guess(): void
+    {
+        $guess = hash('sha256', "HAPPY BIRTHDAY!\0");
+
+        // a plain hash of a known suggestion would match; the keyed one does not, and depends on the key
+        $this->assertNotSame($guess, IdempotencyVault::payloadHash(self::KEY, 'HAPPY BIRTHDAY!', null));
+        $this->assertNotSame(IdempotencyVault::payloadHash(self::KEY, 'HAPPY BIRTHDAY!', null), IdempotencyVault::payloadHash(self::KEY.'x', 'HAPPY BIRTHDAY!', null));
+        $this->assertSame(64, strlen(IdempotencyVault::payloadHash(self::KEY, 'HAPPY BIRTHDAY!', null)));
     }
 }

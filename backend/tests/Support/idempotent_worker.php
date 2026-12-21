@@ -23,7 +23,7 @@ $app->make(Kernel::class)->bootstrap();
 config(['services.openai.key' => 'sk-fake']);
 Http::fake(function () use ($callsFile) {
     file_put_contents($callsFile, getmypid()."\n", FILE_APPEND | LOCK_EX);
-    usleep(600_000); // a voice takes time: this is what makes the requests overlap
+    usleep(3_000_000); // a slow voice: long enough for the browser to ask again many times (more than the creation limit per minute)
 
     return Http::response([
         'choices' => [['message' => ['audio' => ['data' => base64_encode('RIFFfake'), 'transcript' => 'SCREAM']]]],

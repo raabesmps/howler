@@ -29,13 +29,14 @@ class ConcurrentIdempotencyTest extends TestCase
         $this->callsFile = tempnam(sys_get_temp_dir(), 'voice-calls');
     }
 
-    public function test_simultaneous_retries_create_one_howler_and_pay_one_voice(): void
+    public function test_simultaneous_retries_create_one_howler_and_pay_one_voice_with_the_real_limits_and_a_slow_voice(): void
     {
         $results = $this->runWorkers('idempotent_worker.php', [$this->callsFile, '3f1c2b9e-7d4a-4c1e-9a55-0b7d6e2f8a10'], self::WORKERS, [
-            'HOWLER_CREATE_PER_MINUTE' => '1000', 'HOWLER_CREATE_PER_DAY' => '1000',
+            // the real limits, not the raised ones of the other tests: asking again must never turn into a 429 (each process is its own IP)
+            'HOWLER_CREATE_PER_MINUTE' => '5', 'HOWLER_CREATE_PER_DAY' => '40', 'HOWLER_REPLAY_PER_MINUTE' => '120', 'CACHE_STORE' => 'array',
         ]);
 
-        $this->assertCount(1, array_unique($results), 'everyone got the same answer: '.json_encode($results));
+        $this->assertCount(1, array_unique($results), 'everyone got the same answer, and nobody was rate limited: '.json_encode($results));
         $this->assertStringStartsWith('201:', $results[0]);
         $this->assertSame(1, Howler::query()->count(), 'one howler');
         $calls = array_filter(explode("\n", (string) file_get_contents($this->callsFile)));

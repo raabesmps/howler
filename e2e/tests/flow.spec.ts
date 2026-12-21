@@ -29,6 +29,29 @@ test.describe('the whole journey', () => {
     await other.close()
   })
 
+  test('scream back: from the burned screen to a fresh write screen, nothing of the first howler goes along', async ({ request, page }) => {
+    const token = await createHowler(request, 'SECRET WORDS', 'Maria')
+    await page.goto(linkFor(token))
+    await openAndWatchItBurn(page)
+
+    await page.getByRole('button', { name: 'Scream back' }).click()
+
+    // a reply invitation: its own placeholder, focus in the message field, empty fields, and no token or name in the address
+    const message = page.getByLabel(/your message/i)
+    await expect(message).toBeFocused()
+    await expect(message).toHaveAttribute('placeholder', 'Scream it back.')
+    await expect(message).toHaveValue('')
+    await expect(page.getByLabel(/recipient name/i)).toHaveValue('')
+    expect(page.url()).not.toContain(token)
+    expect(page.url().toLowerCase()).not.toContain('maria')
+    expect(page.url()).not.toContain('?')
+
+    // and it seals like any other howler
+    await message.fill('NO, YOU CLEAN IT!')
+    await page.getByRole('button', { name: 'Seal it' }).click()
+    await expect(page.getByLabel('Your one-time link')).toBeVisible({ timeout: 30_000 })
+  })
+
   test('the link works once: a second visit, from anywhere, is refused', async ({ request, browser }) => {
     const token = await createHowler(request)
 

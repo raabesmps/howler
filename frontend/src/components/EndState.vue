@@ -26,7 +26,9 @@ const COPY = {
     <h1 ref="heading" tabindex="-1" class="title display" :class="kind">{{ t(COPY[kind].title) }}</h1>
     <p v-if="COPY[kind].sub" class="sub center">{{ t(COPY[kind].sub!) }}</p>
     <div class="spacer" />
-    <button class="btn" type="button" @click="router.push({ name: 'compose' })">{{ t('sendYourOwn') }}</button>
+    <!-- Whoever just received a howler is the likeliest to send one: the invitation is a reply. Only a flag crosses to the next screen (router state, never the URL): nothing of this howler goes with it. -->
+    <button v-if="kind === 'burned'" class="btn" type="button" @click="router.push({ name: 'compose', state: { reply: true } })">{{ t('screamBack') }}</button>
+    <button v-else class="btn" type="button" @click="router.push({ name: 'compose' })">{{ t('sendYourOwn') }}</button>
     <FanNotice class="notice" />
     <ReportButton v-if="kind === 'burned' && token" :token="token" class="report" />
   </main>

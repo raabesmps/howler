@@ -10,9 +10,10 @@ trait RunsWorkers
 {
     /**
      * @param  list<string>  $arguments  handed to the worker script after the start instant
+     * @param  array<string, string>  $extraEnv  environment for the workers, on top of the database settings
      * @return list<string> what each worker printed
      */
-    private function runWorkers(string $script, array $arguments, int $count): array
+    private function runWorkers(string $script, array $arguments, int $count, array $extraEnv = []): array
     {
         $db = config('database.connections.'.config('database.default'));
         $env = array_merge(getenv(), [
@@ -24,6 +25,7 @@ trait RunsWorkers
             'DB_USERNAME' => $db['username'],
             'DB_PASSWORD' => $db['password'],
             'DB_URL' => '',
+            ...$extraEnv,
         ]);
 
         // Booting PHP takes a moment, so everyone is told to fire at the same future instant.

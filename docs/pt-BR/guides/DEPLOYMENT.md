@@ -82,7 +82,7 @@ chmod 600 .env
 | `APP_KEY` | `echo "base64:$(openssl rand -base64 32)"` (ou `php artisan key:generate --show` na imagem, quando ela já existir) |
 | `DB_PASSWORD` | `openssl rand -base64 32 \| tr -d '/+='` |
 | `OPENAI_API_KEY` | a sua chave (só no servidor). Sem ela os howlers ficam sem voz do servidor e o navegador os lê |
-| `HOWLER_VOICE_DAILY_LIMIT` | o máximo de vozes do servidor por dia, somando todo mundo |
+| `HOWLER_VOICE_DAILY_LIMIT` | o máximo de tentativas de voz do servidor por dia, somando todo mundo, reservadas antes da chamada ([ADR-008](../decisions/ADR-008-voice-budget.md)) |
 
 Para um primeiro teste **sem domínio**, `SITE_ADDRESS=203-0-113-10.sslip.io` (o IP com hifens) também recebe um certificado de verdade.
 
@@ -155,7 +155,7 @@ O produto conta seus próprios eventos em agregados diários, sem howler, endere
 docker compose -f docker-compose.prod.yml exec app php artisan howler:stats --days=30
 ```
 
-Ele imprime uma tabela por dia (criados, abertos, expirados, voz gerada, fallback, falhas, denunciados), os totais e as taxas: abertos, expirados e fallback sobre criados, vozes que falharam sobre tentativas, e o custo e a latência médios de uma voz. O custo é uma estimativa a partir dos contadores de tokens; os preços estão em `backend/config/howler.php` (`HOWLER_PRICE_INPUT_PER_MILLION`, `HOWLER_PRICE_OUTPUT_PER_MILLION`).
+Ele imprime uma tabela por dia (criados, abertos, expirados, tentativas de voz, voz gerada, fallback, falhas, denunciados), os totais e as taxas: abertos, expirados e fallback sobre criados, vozes que falharam sobre tentativas, e o custo e a latência médios de uma voz. O custo é uma estimativa a partir dos contadores de tokens; os preços estão em `backend/config/howler.php` (`HOWLER_PRICE_INPUT_PER_MILLION`, `HOWLER_PRICE_OUTPUT_PER_MILLION`).
 
 ## 8. Backups
 

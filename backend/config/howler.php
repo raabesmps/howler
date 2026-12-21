@@ -1,8 +1,8 @@
 <?php
 
 return [
-    // A safety net for the OpenAI bill on top of the per-IP limits: after this many voices in a day (for everybody),
-    // new howlers are created without a server voice and the browser reads them with its own.
+    // A safety net for the OpenAI bill on top of the per-IP limits: after this many voice ATTEMPTS in a day (for everybody; reserved
+    // atomically before the call, see App\Services\VoiceBudget), new howlers are created without a server voice and the browser reads them with its own.
     'voice_daily_limit' => (int) env('HOWLER_VOICE_DAILY_LIMIT', 300),
 
     // What a voice costs, to turn the token counters into a cost estimate in `howler:stats` (US dollars per million tokens).

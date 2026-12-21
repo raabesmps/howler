@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Console\Commands\PurgeHowlers;
 use App\Models\Howler;
 use App\Services\Metrics;
+use App\Services\VoiceBudget;
 use App\Services\VoiceGenerator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +19,7 @@ use Throwable;
  */
 class CreateHowler
 {
-    public function __construct(private readonly VoiceGenerator $voice) {}
+    public function __construct(private readonly VoiceGenerator $voice, private readonly VoiceBudget $budget) {}
 
     /** @return array{howler: Howler, token: string, voice: bool} */
     public function __invoke(string $message, ?string $recipientName): array
@@ -26,7 +27,7 @@ class CreateHowler
         ['howler' => $howler, 'token' => $token] = Howler::createSealed($message, $recipientName);
 
         $hasVoice = false;
-        if ($this->voice->enabled() && ! $this->dailyBudgetReached()) {
+        if ($this->voice->enabled()) {
             $hasVoice = $this->attachVoice($howler, $message);
         }
 
@@ -36,20 +37,16 @@ class CreateHowler
         return ['howler' => $howler, 'token' => $token, 'voice' => $hasVoice];
     }
 
-    /** A safety net for the OpenAI bill, on top of the per-IP limits: at most N voices per day for everybody. */
-    private function dailyBudgetReached(): bool
-    {
-        $limit = (int) config('howler.voice_daily_limit');
-
-        return Howler::query()->whereNotNull('voice_settings')->where('created_at', '>=', now()->startOfDay())->count() >= $limit;
-    }
-
     private function attachVoice(Howler $howler, string $message): bool
     {
         $started = hrtime(true);
-        $voice = $this->voice->generate($message);
+        // Each call to the provider reserves its own share of the daily budget inside generate() (ADR-008).
+        $voice = $this->voice->generate($message, $this->budget);
         if ($voice === null) {
-            Metrics::increment(Metrics::VOICE_FAILED);
+            // Refused by the ceiling before any try is not a failed voice; a try that was made and did not work is.
+            if ($this->voice->callsMade() > 0) {
+                Metrics::increment(Metrics::VOICE_FAILED);
+            }
 
             return false;
         }

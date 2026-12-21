@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use GuzzleHttp\Exception\ConnectException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -32,7 +34,29 @@ class VoiceGenerator
         .'fast, panting, interrupting herself. This is not talking loudly: it is a full scream from the first word to the last, theatrical and over the top. '
         .'Never calm, never polite. Close to the microphone, completely dry, no echo.';
 
+    private int $calls = 0;
+
     public function __construct(private readonly ?string $key) {}
+
+    /** How many tries the last generate() started: each got its reservation and was sent (even if it never connected). A try the budget refused is not one. */
+    public function callsMade(): int
+    {
+        return $this->calls;
+    }
+
+    /**
+     * A failure that proves the request never reached the provider, so nothing was processed and nothing was charged: the
+     * connection was never established (could not resolve the host, refused, TLS handshake failed, connect timeout). A timeout
+     * after the connection is up, or a dropped connection, is NOT this: the provider may have processed the call.
+     */
+    public static function neverSent(Throwable $e): bool
+    {
+        if (! $e instanceof ConnectionException) {
+            return false;
+        }
+
+        return $e->getPrevious() instanceof ConnectException;
+    }
 
     public static function fromConfig(): self
     {
@@ -48,14 +72,27 @@ class VoiceGenerator
      * @return array{wav: string, transcript: string, tokens: array{input: int, output: int}}|null null when the voice
      *                                                                                             could not be made: the caller then ships the howler without audio and the browser reads it with its own voice
      */
-    public function generate(string $text): ?array
+    public function generate(string $text, ?VoiceBudget $budget = null): ?array
     {
+        $this->calls = 0;
         if (! $this->enabled()) {
             return null;
         }
 
         $reason = 'no attempt';
         for ($attempt = 0; $attempt < self::ATTEMPTS; $attempt++) {
+            // Every HTTP call is paid, so every call asks the daily budget first (not once per howler: a retry is a second charge).
+            // Refused: no call and no retry, the howler is born without a server voice.
+            $day = null;
+            if ($budget !== null) {
+                $day = $budget->reserve();
+                if ($day === null) {
+                    $reason = 'the daily budget is reached';
+                    break;
+                }
+            }
+            $this->calls++;
+
             try {
                 $response = Http::withToken((string) $this->key)
                     ->timeout(self::TIMEOUT_SECONDS)
@@ -67,6 +104,10 @@ class VoiceGenerator
                     ]);
             } catch (Throwable $e) {
                 $reason = 'request failed: '.$e::class;
+                // The connection was never established: nothing reached the provider, so nothing was charged. Only that gives the reservation back.
+                if (self::neverSent($e)) {
+                    $budget?->release($day);
+                }
 
                 continue;
             }

@@ -83,7 +83,7 @@ The backend tests never call OpenAI: any request that leaves the app without bei
 | Variable | Where | What |
 |----------|-------|------|
 | `OPENAI_API_KEY` | `.env.local` (repository root) | The voice. Backend only |
-| `HOWLER_VOICE_DAILY_LIMIT` | `backend/.env` | At most this many server voices a day, for everybody (default 300) |
+| `HOWLER_VOICE_DAILY_LIMIT` | `backend/.env` | At most this many server voice attempts a day, for everybody (default 300; [ADR-008](../decisions/ADR-008-voice-budget.md)) |
 | `TRUSTED_PROXIES` | `backend/.env` | Proxy addresses to trust for the client IP. Empty locally, required behind the reverse proxy (CP10) |
 | `VITE_API_TARGET` | environment of `npm run dev` | Where the dev server forwards `/api` (default `http://localhost:8000`) |
 | `VITE_API` | environment of `npm run dev` / `build` | `mock` for the in-browser API |

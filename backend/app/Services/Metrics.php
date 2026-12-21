@@ -46,9 +46,12 @@ class Metrics
     /** Sum of the milliseconds the voice calls that worked took. */
     public const VOICE_LATENCY_MS = 'voice_latency_ms';
 
+    /** Voice generations started today: the daily cost ceiling counts here (VoiceBudget). Attempts, not successes. */
+    public const VOICE_ATTEMPTS = 'voice_attempts';
+
     public const ALL = [
         self::CREATED, self::OPENED, self::EXPIRED, self::VOICE_GENERATED, self::VOICE_FALLBACK,
-        self::VOICE_FAILED, self::REPORTED, self::TOKENS_IN, self::TOKENS_OUT, self::VOICE_LATENCY_MS,
+        self::VOICE_FAILED, self::REPORTED, self::TOKENS_IN, self::TOKENS_OUT, self::VOICE_LATENCY_MS, self::VOICE_ATTEMPTS,
     ];
 
     public static function increment(string $metric, int $by = 1): void

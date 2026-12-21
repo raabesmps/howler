@@ -17,7 +17,7 @@ class HowlerStats extends Command
     protected $description = 'Prints the daily counters and the rates derived from them (open, expiry, fallback, average cost)';
 
     private const COLUMNS = [
-        Metrics::CREATED, Metrics::OPENED, Metrics::EXPIRED, Metrics::VOICE_GENERATED, Metrics::VOICE_FALLBACK, Metrics::VOICE_FAILED, Metrics::REPORTED,
+        Metrics::CREATED, Metrics::OPENED, Metrics::EXPIRED, Metrics::VOICE_ATTEMPTS, Metrics::VOICE_GENERATED, Metrics::VOICE_FALLBACK, Metrics::VOICE_FAILED, Metrics::REPORTED,
     ];
 
     public function handle(): int

@@ -35,6 +35,23 @@ class IdempotentCreation
     public const STALE_AFTER_SECONDS = 120;
 
     /**
+     * Whether this key and payload belong to an attempt that is already counted: a stored answer, or a claim still being
+     * served. Such a request is a retry (a replay, or "ask again"), not a new creation, so it does not use the creation
+     * limits (ADR-009). A new or rotated key, a different payload, an expired row and a dead claim (which would create
+     * again, and pay again) are all new creations: they count.
+     */
+    public function isRetryOfKnownAttempt(string $key, string $payloadHash): bool
+    {
+        $now = CarbonImmutable::now();
+        $row = DB::table('idempotency_keys')->where('key_hash', IdempotencyVault::lookupHash($key))->first();
+
+        return $row !== null
+            && CarbonImmutable::parse($row->expires_at)->gt($now)
+            && hash_equals($row->payload_hash, $payloadHash)
+            && ($row->response !== null || CarbonImmutable::parse($row->created_at)->gt($now->subSeconds(self::STALE_AFTER_SECONDS)));
+    }
+
+    /**
      * @param  Closure(): array<string, mixed>  $create  makes the howler and returns the answer to remember
      * @return array{outcome: string, body: array<string, mixed>|null}
      */

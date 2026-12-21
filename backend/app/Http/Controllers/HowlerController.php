@@ -51,7 +51,7 @@ class HowlerController extends Controller
             ], 422)->header('Cache-Control', 'no-store');
         }
 
-        $result = $idempotent->run($key, IdempotencyVault::payloadHash($message, $recipient), $make);
+        $result = $idempotent->run($key, IdempotencyVault::payloadHash($key, $message, $recipient), $make);
 
         return match ($result['outcome']) {
             IdempotentCreation::OUTCOME_CREATED => response()->json($result['body'], 201)->header('Cache-Control', 'no-store'),

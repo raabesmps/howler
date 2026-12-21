@@ -16,6 +16,9 @@ return [
 
     // Per-IP rate limits. The defaults are the product's; the end-to-end tests raise them so a whole suite can run from one IP.
     'limits' => [
+        // Retries of a creation that was already counted (an Idempotency-Key with a stored answer or a claim in progress): they do not use
+        // the creation limits, so the browser can keep asking while a slow voice is made, and have their own ceiling (ADR-009).
+        'replay_per_minute' => (int) env('HOWLER_REPLAY_PER_MINUTE', 120),
         'create_per_minute' => (int) env('HOWLER_CREATE_PER_MINUTE', 5),
         'create_per_day' => (int) env('HOWLER_CREATE_PER_DAY', 40),
         'access_per_minute' => (int) env('HOWLER_ACCESS_PER_MINUTE', 30),

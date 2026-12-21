@@ -18,6 +18,8 @@ class IdempotencyVault
 
     private const ENCRYPTION = 'howler.idempotency.encryption.v1';
 
+    private const PAYLOAD = 'howler.idempotency.payload.v1';
+
     private const CIPHER = 'aes-256-gcm';
 
     public static function lookupHash(string $key): string
@@ -25,10 +27,17 @@ class IdempotencyVault
         return bin2hex(hash_hkdf('sha256', $key, 32, self::LOOKUP));
     }
 
-    /** A hash of what the attempt asked for, to tell a retry (same payload) from a reused key (different payload). */
-    public static function payloadHash(string $message, ?string $recipient): string
+    /**
+     * A keyed hash of what the attempt asked for, to tell a retry (same payload) from a reused key (different payload).
+     * It is an HMAC whose key is derived from the Idempotency-Key, which the server does not keep: a plain SHA-256 of a short
+     * message and a name could be confirmed against a guess (the suggestions are public) by anyone holding a dump.
+     * The text is normalised here (trimmed, an empty name is no name), so every caller agrees on what "the same" means.
+     */
+    public static function payloadHash(string $key, string $message, ?string $recipient): string
     {
-        return hash('sha256', $message."\0".($recipient ?? ''));
+        $name = $recipient === null ? '' : trim($recipient);
+
+        return hash_hmac('sha256', trim($message)."\0".$name, hash_hkdf('sha256', $key, 32, self::PAYLOAD));
     }
 
     /** @param array<string, mixed> $answer */

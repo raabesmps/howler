@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
 import { MAX_MESSAGE, MAX_NAME } from '../api/types'
@@ -12,6 +12,12 @@ const message = ref('')
 const recipient = ref('')
 const busy = ref(false)
 const error = ref('')
+const field = ref<HTMLTextAreaElement | null>(null)
+
+// Arriving from "Scream back" (a flag in the router state, nothing from the howler that was read): a reply placeholder.
+const isReply = window.history.state?.reply === true
+// `autofocus` only works on a full page load; coming from another screen the focus has to be put here.
+onMounted(() => field.value?.focus())
 
 const count = computed(() => message.value.length)
 // the longer the message, the smaller the handwriting, so it always fits on the paper
@@ -43,7 +49,7 @@ async function seal(): Promise<void> {
       <div class="paper">
         <div class="tape" />
         <label class="to"><span>{{ t('to') }}</span><input v-model="recipient" :maxlength="MAX_NAME" :placeholder="t('toPlaceholder')" :aria-label="t('toLabel')" autocomplete="off" data-clarity-mask="true" data-hj-suppress /></label>
-        <textarea v-model="message" :maxlength="MAX_MESSAGE" :style="{ fontSize: size + 'px' }" :placeholder="t('messagePlaceholder')" :aria-label="t('messageLabel')" autofocus data-clarity-mask="true" data-hj-suppress />
+        <textarea ref="field" v-model="message" :maxlength="MAX_MESSAGE" :style="{ fontSize: size + 'px' }" :placeholder="t(isReply ? 'replyPlaceholder' : 'messagePlaceholder')" :aria-label="t('messageLabel')" autofocus data-clarity-mask="true" data-hj-suppress />
         <div class="meta"><span>{{ t('writtenToBeScreamed') }}</span><span :class="{ near: count >= 120 }">{{ count }} / {{ MAX_MESSAGE }}</span></div>
       </div>
 

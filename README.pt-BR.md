@@ -161,6 +161,7 @@ Tudo está em inglês com uma aba em português. O [índice da documentação](d
 | [ADR-006](docs/pt-BR/decisions/ADR-006-analytics.md) | Analytics só na tela de escrever |
 | [ADR-007](docs/pt-BR/decisions/ADR-007-aggregate-metrics.md) | Métricas agregadas, sem rastrear ninguém |
 | [ADR-008](docs/pt-BR/decisions/ADR-008-voice-budget.md) | O teto diário de voz conta tentativas e as reserva antes |
+| [ADR-009](docs/pt-BR/decisions/ADR-009-idempotent-create.md) | Criação idempotente, e o que ela faz com o "só o hash é guardado" |
 
 ## Status
 

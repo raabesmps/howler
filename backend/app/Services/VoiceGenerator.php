@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use GuzzleHttp\Exception\ConnectException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -32,7 +34,33 @@ class VoiceGenerator
         .'fast, panting, interrupting herself. This is not talking loudly: it is a full scream from the first word to the last, theatrical and over the top. '
         .'Never calm, never polite. Close to the microphone, completely dry, no echo.';
 
+    private bool $reached = false;
+
     public function __construct(private readonly ?string $key) {}
+
+    /**
+     * Whether the last generate() may have cost money: true as soon as any attempt got an answer, or failed in a way that
+     * does not prove the request never arrived (a timeout, a dropped connection). False only when every attempt failed
+     * before leaving (the connection was never established), or none was made. The daily budget gives an attempt back only then.
+     */
+    public function reachedProvider(): bool
+    {
+        return $this->reached;
+    }
+
+    /**
+     * A failure that proves the request never reached the provider, so nothing was processed and nothing was charged: the
+     * connection was never established (could not resolve the host, refused, TLS handshake failed, connect timeout). A timeout
+     * after the connection is up, or a dropped connection, is NOT this: the provider may have processed the call.
+     */
+    public static function neverSent(Throwable $e): bool
+    {
+        if (! $e instanceof ConnectionException) {
+            return false;
+        }
+
+        return $e->getPrevious() instanceof ConnectException;
+    }
 
     public static function fromConfig(): self
     {
@@ -54,6 +82,7 @@ class VoiceGenerator
             return null;
         }
 
+        $this->reached = false;
         $reason = 'no attempt';
         for ($attempt = 0; $attempt < self::ATTEMPTS; $attempt++) {
             try {
@@ -67,9 +96,11 @@ class VoiceGenerator
                     ]);
             } catch (Throwable $e) {
                 $reason = 'request failed: '.$e::class;
+                $this->reached = $this->reached || ! self::neverSent($e);
 
                 continue;
             }
+            $this->reached = true; // an answer came back (any status): treat the call as possibly charged
 
             if (! $response->successful()) {
                 $reason = 'upstream '.$response->status();

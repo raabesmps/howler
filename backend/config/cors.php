@@ -14,7 +14,7 @@ return [
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['Content-Type', 'Accept'],
+    'allowed_headers' => ['Content-Type', 'Accept', 'Idempotency-Key'],
 
     // the front end reads this to say how long to wait when it is rate limited
     'exposed_headers' => ['Retry-After'],

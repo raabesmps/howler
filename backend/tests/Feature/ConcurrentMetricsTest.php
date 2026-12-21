@@ -31,6 +31,7 @@ class ConcurrentMetricsTest extends TestCase
     protected function tearDown(): void
     {
         DB::table('daily_metrics')->delete();
+        DB::table('idempotency_keys')->delete();
 
         parent::tearDown();
     }

@@ -147,6 +147,57 @@ test.describe('when things go wrong', () => {
     await expect(page.getByRole('button', { name: /open the howler/i })).toBeVisible()
   })
 
+  test('the connection drops after the server made the howler: tapping again gets the same link, not a second howler', async ({ page }) => {
+    const keys: string[] = []
+    let firstToken = ''
+    await page.route('**/api/howlers', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      keys.push(route.request().headers()['idempotency-key'] ?? '')
+      if (keys.length === 1) {
+        const made = await route.fetch() // the server really creates it...
+        firstToken = ((await made.json()) as { token: string }).token
+        return route.abort('failed') // ...and the answer never arrives
+      }
+      return route.continue()
+    })
+    await page.goto('/')
+    await page.getByLabel(/your message/i).fill('DO NOT PAY TWICE')
+    await page.getByRole('button', { name: 'Seal it' }).click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    expect(firstToken).not.toBe('')
+
+    await page.getByRole('button', { name: 'Seal it' }).click()
+    const link = page.getByLabel('Your one-time link')
+    await expect(link).toBeVisible({ timeout: 30_000 })
+
+    expect(await link.inputValue()).toContain(firstToken) // the link of the howler the first request made
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{16,80}$/)
+    expect(keys[1]).toBe(keys[0]) // the retry of the same attempt reuses its key
+  })
+
+  test('editing the text after a failure is a new attempt, with a new key', async ({ page }) => {
+    const keys: string[] = []
+    await page.route('**/api/howlers', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      keys.push(route.request().headers()['idempotency-key'] ?? '')
+      if (keys.length === 1) return route.abort('failed')
+      return route.continue()
+    })
+    await page.goto('/')
+    const message = page.getByLabel(/your message/i)
+    await message.fill('first try')
+    await page.getByRole('button', { name: 'Seal it' }).click()
+    await expect(page.getByRole('alert')).toBeVisible()
+
+    await message.fill('second try, different words')
+    await page.getByRole('button', { name: 'Seal it' }).click()
+    await expect(page.getByLabel('Your one-time link')).toBeVisible({ timeout: 30_000 })
+
+    expect(keys).toHaveLength(2)
+    expect(keys[1]).not.toBe(keys[0])
+  })
+
   test('the connection drops when opening: the envelope stays closed and can be tried again', async ({ page, request }) => {
     const token = await createHowler(request)
     await page.goto(linkFor(token))

@@ -7,6 +7,8 @@ export type HowlerStatus = 'sealed' | 'burned' | 'expired' | 'notfound'
 export interface NewHowler {
   message: string
   recipient: string
+  /** One key per sealing attempt: a retry with the same key gets the same link and creates nothing twice (ADR-009). */
+  key?: string
 }
 
 export interface HowlerPreview {

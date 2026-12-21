@@ -9,12 +9,15 @@ import FanNotice from '../components/FanNotice.vue'
 import ExampleStage from '../components/ExampleStage.vue'
 import { loadExampleVoice } from '../example/voice'
 import { lang, t } from '../i18n'
+import { SealAttempt } from '../lib/idempotency'
 import { OCCASIONS, applySuggestion, canOffer, labelKey, pickOccasions, textKey, type Occasion } from '../lib/suggestions'
 
 const router = useRouter()
 const message = ref('')
 const recipient = ref('')
 const busy = ref(false)
+// One key per sealing attempt: if the connection drops after the server made the howler, tapping again gets the same link instead of a second howler and a second voice.
+const attempt = new SealAttempt()
 const error = ref('')
 const field = ref<HTMLTextAreaElement | null>(null)
 
@@ -54,7 +57,8 @@ async function seal(): Promise<void> {
   busy.value = true
   error.value = ''
   try {
-    const { token } = await api.create({ message: message.value, recipient: recipient.value })
+    const { token } = await api.create({ message: message.value, recipient: recipient.value, key: attempt.keyFor(message.value, recipient.value) })
+    attempt.done()
     await router.push({ name: 'sent', params: { token }, query: recipient.value.trim() ? { to: recipient.value.trim() } : {} })
   } catch (e) {
     error.value = describeError(e)

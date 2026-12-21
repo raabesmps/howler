@@ -56,7 +56,7 @@ paths:
               recipient_name: Ron
       responses:
         '201':
-          description: Created (or, with `Idempotent-Replayed: true`, the answer to an earlier request with the same key). This is the only response that ever contains the token.
+          description: 'Created (or, when the header Idempotent-Replayed is true, the stored answer to an earlier request with the same key). This is the only response that ever contains the token.'
           headers:
             Idempotent-Replayed:
               description: '`true` when this is the stored answer to an earlier request with the same Idempotency-Key.'

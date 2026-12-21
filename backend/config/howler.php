@@ -5,6 +5,13 @@ return [
     // new howlers are created without a server voice and the browser reads them with its own.
     'voice_daily_limit' => (int) env('HOWLER_VOICE_DAILY_LIMIT', 300),
 
+    // What a voice costs, to turn the token counters into a cost estimate in `howler:stats` (US dollars per million tokens).
+    // The defaults are the gpt-audio list prices when this was written: check them against OpenAI's pricing page.
+    'pricing' => [
+        'input_per_million' => (float) env('HOWLER_PRICE_INPUT_PER_MILLION', 2.5),
+        'output_per_million' => (float) env('HOWLER_PRICE_OUTPUT_PER_MILLION', 64.0),
+    ],
+
     // Per-IP rate limits. The defaults are the product's; the end-to-end tests raise them so a whole suite can run from one IP.
     'limits' => [
         'create_per_minute' => (int) env('HOWLER_CREATE_PER_MINUTE', 5),

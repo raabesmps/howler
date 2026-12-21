@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Console\Commands\PurgeHowlers;
 use App\Models\Howler;
+use App\Services\Metrics;
 use App\Services\VoiceGenerator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -29,6 +30,9 @@ class CreateHowler
             $hasVoice = $this->attachVoice($howler, $message);
         }
 
+        // One round trip: the howler, and how its voice ended (the browser's own voice is the fallback, whatever the reason).
+        Metrics::record([Metrics::CREATED => 1, $hasVoice ? Metrics::VOICE_GENERATED : Metrics::VOICE_FALLBACK => 1]);
+
         return ['howler' => $howler, 'token' => $token, 'voice' => $hasVoice];
     }
 
@@ -42,10 +46,14 @@ class CreateHowler
 
     private function attachVoice(Howler $howler, string $message): bool
     {
+        $started = hrtime(true);
         $voice = $this->voice->generate($message);
         if ($voice === null) {
+            Metrics::increment(Metrics::VOICE_FAILED);
+
             return false;
         }
+        $milliseconds = (int) round((hrtime(true) - $started) / 1_000_000);
 
         $path = PurgeHowlers::AUDIO_DIRECTORY.'/'.$howler->id.'.wav';
         try {
@@ -57,9 +65,16 @@ class CreateHowler
         } catch (Throwable $e) {
             // The file may be orphaned; the hourly purge sweeps it.
             Log::warning('howler voice could not be stored', ['reason' => $e::class]);
+            Metrics::increment(Metrics::VOICE_FAILED);
 
             return false;
         }
+
+        Metrics::record([
+            Metrics::TOKENS_IN => $voice['tokens']['input'],
+            Metrics::TOKENS_OUT => $voice['tokens']['output'],
+            Metrics::VOICE_LATENCY_MS => $milliseconds,
+        ]);
 
         return true;
     }

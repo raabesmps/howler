@@ -10,6 +10,7 @@ use App\Exceptions\HowlerNotOpenable;
 use App\Http\Requests\StoreHowlerRequest;
 use App\Models\Howler;
 use App\Models\HowlerReport;
+use App\Services\Metrics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -91,6 +92,7 @@ class HowlerController extends Controller
         }
 
         HowlerReport::create(['howler_id' => $howler->id, 'reason' => $data['reason']]);
+        Metrics::increment(Metrics::REPORTED);
 
         return response()->json(['reported' => true], 201)->header('Cache-Control', 'no-store');
     }

@@ -53,3 +53,4 @@ The product's promise is that the message disappears and nothing identifies a pe
 - The funnel (created, opened, expired) and the voice's fallback rate and cost are measurable from the day this ships, and only from then: there is no history before it.
 - A new metric means a constant in `App\Services\Metrics`; unknown names are rejected in code.
 - A day is a UTC day (the application's time zone).
+- **The average cost is a thermometer, not an invoice**, and it is biased in two known ways. `tokens_out` mixes the output text tokens (US$ 10 per million) with the audio ones and prices all of them at the audio rate (US$ 64 per million), a slight overestimate. And an attempt that is charged but fails after the response (the words did not match, storage failed) adds no tokens, so the estimate is too low when failures rise. The real bill is OpenAI's. It is also why the daily cost ceiling (#46) reserves attempts before the call and never uses this average as a limit.

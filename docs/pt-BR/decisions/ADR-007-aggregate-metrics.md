@@ -53,3 +53,4 @@ A promessa do produto é que o recado desaparece e nada identifica uma pessoa. U
 - O funil (criados, abertos, expirados) e a taxa de fallback e o custo da voz passam a ser medidos a partir do dia em que isto for ao ar, e só dali: não há histórico antes.
 - Uma métrica nova é uma constante em `App\Services\Metrics`; nomes desconhecidos são recusados no código.
 - Um dia é um dia UTC (o fuso da aplicação).
+- **O custo médio é um termômetro, não uma fatura**, e tem dois vieses conhecidos. `tokens_out` mistura os tokens de texto de saída (US$ 10 por milhão) com os de áudio e precifica todos pela tarifa do áudio (US$ 64 por milhão), um leve exagero. E uma tentativa cobrada que falha depois da resposta (as palavras não bateram, o armazenamento falhou) não soma tokens, então a estimativa fica baixa quando as falhas sobem. A conta real é a da OpenAI. É também por isso que o teto diário de custo (#46) reserva tentativas antes da chamada e nunca usa essa média como limite.

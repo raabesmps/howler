@@ -6,7 +6,9 @@ return [
     'voice_daily_limit' => (int) env('HOWLER_VOICE_DAILY_LIMIT', 300),
 
     // What a voice costs, to turn the token counters into a cost estimate in `howler:stats` (US dollars per million tokens).
-    // The defaults are the gpt-audio list prices when this was written: check them against OpenAI's pricing page.
+    // The defaults are the gpt-audio list prices (text input and audio output), checked against OpenAI's pricing page on 2026-12-21.
+    // An estimate, not an invoice: output text tokens are priced as audio (slightly high) and a charged attempt that fails after the
+    // response adds no tokens (low when failures rise). Never use it as a limit (ADR-007).
     'pricing' => [
         'input_per_million' => (float) env('HOWLER_PRICE_INPUT_PER_MILLION', 2.5),
         'output_per_million' => (float) env('HOWLER_PRICE_OUTPUT_PER_MILLION', 64.0),

@@ -29,6 +29,22 @@ paths:
         Limited to 5 per minute and 40 per day per IP, which also caps the voice cost. When the server has a key, it makes
         the howler's voice before answering (a few seconds) and stores it until the howler is opened. If the voice cannot
         be made, or the daily voice budget is spent, the howler is still created and `voice` is false.
+
+        **Idempotency (ADR-009).** Send an `Idempotency-Key` (a random value of 16 to 80 letters, digits, hyphens or
+        underscores, one per attempt). A retry with the same key and the same message and name, within 10 minutes, answers
+        with the same `201` body (the same token) and creates and pays nothing again; the answer carries
+        `Idempotent-Replayed: true`. The same key with a different message or name is `409` with `code`
+        `idempotency_conflict`. While the first request is still being served a retry gets `409` with `code`
+        `idempotency_in_progress` and `Retry-After`: ask again. A request without the header works as before.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: One random key per sealing attempt. Reuse it only to retry the same attempt.
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]{16,80}$'
+          example: 3f1c2b9e-7d4a-4c1e-9a55-0b7d6e2f8a10
       requestBody:
         required: true
         content:
@@ -40,11 +56,28 @@ paths:
               recipient_name: Ron
       responses:
         '201':
-          description: Created. This is the only response that ever contains the token.
+          description: Created (or, with `Idempotent-Replayed: true`, the answer to an earlier request with the same key). This is the only response that ever contains the token.
+          headers:
+            Idempotent-Replayed:
+              description: '`true` when this is the stored answer to an earlier request with the same Idempotency-Key.'
+              schema:
+                type: string
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CreatedHowler'
+        '409':
+          description: The Idempotency-Key was already used for a different message or name (`idempotency_conflict`), or the first request with this key is still being served (`idempotency_in_progress`, with `Retry-After`).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  code:
+                    type: string
+                    enum: [idempotency_conflict, idempotency_in_progress]
         '422':
           $ref: '#/components/responses/ValidationError'
         '429':

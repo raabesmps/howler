@@ -160,6 +160,7 @@ Everything is in English with a Portuguese tab. The [documentation index](docs/R
 | [ADR-005](docs/decisions/ADR-005-error-monitoring.md) | Error monitoring and what may leave the server |
 | [ADR-006](docs/decisions/ADR-006-analytics.md) | Analytics on the write screen only |
 | [ADR-007](docs/decisions/ADR-007-aggregate-metrics.md) | Aggregate metrics, without tracking anyone |
+| [ADR-008](docs/decisions/ADR-008-voice-budget.md) | The daily voice ceiling counts attempts and reserves them first |
 
 ## Status
 

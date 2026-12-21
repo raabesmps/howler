@@ -160,6 +160,7 @@ Tudo está em inglês com uma aba em português. O [índice da documentação](d
 | [ADR-005](docs/pt-BR/decisions/ADR-005-error-monitoring.md) | Monitoramento de erros e o que pode sair do servidor |
 | [ADR-006](docs/pt-BR/decisions/ADR-006-analytics.md) | Analytics só na tela de escrever |
 | [ADR-007](docs/pt-BR/decisions/ADR-007-aggregate-metrics.md) | Métricas agregadas, sem rastrear ninguém |
+| [ADR-008](docs/pt-BR/decisions/ADR-008-voice-budget.md) | O teto diário de voz conta tentativas e as reserva antes |
 
 ## Status
 

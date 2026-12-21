@@ -24,6 +24,9 @@ Todas as mudanças relevantes do Howler. O formato segue o [Keep a Changelog](ht
 - **O grito e a queima** são um palco escuro que cobre a janela inteira, o que remove a borda visível da coluna da página atrás deles.
 - **Um link mais curto.** O token do link de um howler agora tem 22 caracteres (128 bits, tão forte quanto um UUID) em vez de 43. Os links feitos antes continuam funcionando. Veja a atualização no [ADR-003](docs/pt-BR/decisions/ADR-003-data-model-and-retention.md).
 
+### Corrigido
+- **O teto diário de voz aguenta um pico** ([#46](https://github.com/raabesmps/howler/issues/46), [ADR-008](docs/pt-BR/decisions/ADR-008-voice-budget.md)). Ele contava as vozes já feitas e depois gerava, então criações simultâneas liam o mesmo número e todas pagavam, e uma chamada que foi cobrada e depois falhou nunca era contada. Agora uma tentativa é reservada com uma instrução atômica antes da chamada e só é devolvida quando a conexão nem chegou a ser estabelecida. No teto o howler continua sendo criado sem voz do servidor, como antes. As tentativas aparecem no `howler:stats`.
+
 Próximo: refinar o layout.
 
 ## [1.0.0] - 2026-11-24

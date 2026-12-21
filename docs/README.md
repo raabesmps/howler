@@ -23,6 +23,7 @@ Everything here is in English, and each document has its Portuguese twin at the 
 | [ADR-005](decisions/ADR-005-error-monitoring.md) | Error monitoring and what may leave the server |
 | [ADR-006](decisions/ADR-006-analytics.md) | Analytics on the write screen only |
 | [ADR-007](decisions/ADR-007-aggregate-metrics.md) | Aggregate metrics, without tracking anyone |
+| [ADR-008](decisions/ADR-008-voice-budget.md) | The daily voice ceiling counts attempts and reserves them first |
 
 A new decision is a short ADR (context, decision, alternatives, consequences) numbered in order.
 

@@ -24,6 +24,9 @@ All notable changes to Howler. The format follows [Keep a Changelog](https://kee
 - **The scream and the burn** are a dark stage covering the whole window, which removes the visible edge of the page column behind them.
 - **A shorter link.** The token in a howler link is now 22 characters (128 bits, as strong as a UUID) instead of 43. Links made before still work. See the update in [ADR-003](docs/decisions/ADR-003-data-model-and-retention.md).
 
+### Fixed
+- **The daily voice ceiling holds under a burst** ([#46](https://github.com/raabesmps/howler/issues/46), [ADR-008](docs/decisions/ADR-008-voice-budget.md)). It used to count the voices already made and then generate, so simultaneous creations all read the same number and all paid, and a call that was charged and then failed never counted. Now an attempt is reserved with one atomic statement before the call and is given back only when the connection was never established. At the ceiling the howler is still created without a server voice, as before. The attempts show in `howler:stats`.
+
 Next: refining the layout.
 
 ## [1.0.0] - 2026-11-24

@@ -83,7 +83,7 @@ Os testes do backend nunca chamam a OpenAI: qualquer pedido que saia do app sem 
 | Variável | Onde | O que é |
 |----------|------|---------|
 | `OPENAI_API_KEY` | `.env.local` (raiz do repositório) | A voz. Só o backend |
-| `HOWLER_VOICE_DAILY_LIMIT` | `backend/.env` | No máximo essas vozes do servidor por dia, somando todo mundo (padrão 300) |
+| `HOWLER_VOICE_DAILY_LIMIT` | `backend/.env` | No máximo essas tentativas de voz do servidor por dia, somando todo mundo (padrão 300; [ADR-008](../decisions/ADR-008-voice-budget.md)) |
 | `TRUSTED_PROXIES` | `backend/.env` | Endereços de proxy em quem confiar para o IP do cliente. Vazio local, obrigatório atrás do proxy reverso (CP10) |
 | `VITE_API_TARGET` | ambiente do `npm run dev` | Para onde o servidor de desenvolvimento encaminha `/api` (padrão `http://localhost:8000`) |
 | `VITE_API` | ambiente do `npm run dev` / `build` | `mock` para a API dentro do navegador |

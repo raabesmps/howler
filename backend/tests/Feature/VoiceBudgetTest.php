@@ -47,10 +47,11 @@ class VoiceBudgetTest extends TestCase
         config(['howler.voice_daily_limit' => 2]);
         $budget = new VoiceBudget;
 
-        $this->assertTrue($budget->reserve());
-        $this->assertTrue($budget->reserve());
-        $this->assertFalse($budget->reserve());
-        $this->assertFalse($budget->reserve());
+        $today = now()->toDateString();
+        $this->assertSame($today, $budget->reserve());
+        $this->assertSame($today, $budget->reserve());
+        $this->assertNull($budget->reserve());
+        $this->assertNull($budget->reserve());
         $this->assertSame(2, $this->attempts(), 'refused reservations do not count');
     }
 
@@ -58,7 +59,7 @@ class VoiceBudgetTest extends TestCase
     {
         config(['howler.voice_daily_limit' => 0]);
 
-        $this->assertFalse((new VoiceBudget)->reserve());
+        $this->assertNull((new VoiceBudget)->reserve());
         $this->assertSame(0, DB::table('daily_metrics')->count());
     }
 
@@ -67,18 +68,36 @@ class VoiceBudgetTest extends TestCase
         config(['howler.voice_daily_limit' => 1]);
         DB::table('daily_metrics')->insert(['day' => now()->subDay()->toDateString(), 'metric' => Metrics::VOICE_ATTEMPTS, 'value' => 1]);
 
-        $this->assertTrue((new VoiceBudget)->reserve(), 'yesterday is full, today is empty');
+        $this->assertNotNull((new VoiceBudget)->reserve(), 'yesterday is full, today is empty');
     }
 
     public function test_release_gives_one_back_and_never_goes_below_zero(): void
     {
         config(['howler.voice_daily_limit' => 5]);
         $budget = new VoiceBudget;
-        $budget->reserve();
-        $budget->release();
-        $budget->release();
+        $day = $budget->reserve();
+        $budget->release($day);
+        $budget->release($day);
 
         $this->assertSame(0, $this->attempts());
+    }
+
+    public function test_a_release_after_midnight_goes_back_to_the_day_it_was_taken_from(): void
+    {
+        config(['howler.voice_daily_limit' => 5]);
+        $this->travelTo(now()->setTime(23, 59, 50));
+        $budget = new VoiceBudget;
+        $yesterday = $budget->reserve();
+        $budget->reserve();
+
+        $this->travelTo(now()->addMinute()); // it is a new UTC day now
+        $today = $budget->reserve();
+        $budget->release($yesterday);
+
+        $perDay = DB::table('daily_metrics')->where('metric', Metrics::VOICE_ATTEMPTS)->pluck('value', 'day')->mapWithKeys(fn ($v, $d) => [substr((string) $d, 0, 10) => (int) $v])->all();
+        $this->assertSame(1, $perDay[$yesterday], 'yesterday got its call back');
+        $this->assertSame(1, $perDay[$today], 'today was not decremented');
+        $this->assertNotSame($yesterday, $today);
     }
 
     public function test_at_the_ceiling_the_howler_is_still_created_without_calling_the_provider(): void
@@ -97,6 +116,32 @@ class VoiceBudgetTest extends TestCase
         $this->assertSame(0, (int) DB::table('daily_metrics')->where('metric', Metrics::VOICE_FAILED)->sum('value'), 'refused by the ceiling is not a failed voice');
     }
 
+    public function test_a_retry_is_a_second_reservation_so_a_wrong_transcript_cannot_double_the_ceiling(): void
+    {
+        $this->withKey(1);
+        $wrong = ['choices' => [['message' => ['audio' => ['data' => base64_encode('RIFFfake'), 'transcript' => 'I am sorry, I cannot help with that.']]]], 'usage' => ['prompt_tokens' => 100, 'completion_tokens' => 300]];
+        Http::fake(['api.openai.com/*' => Http::response($wrong)]);
+
+        $this->create('Hello there my friend')->assertJsonPath('voice', false);
+
+        Http::assertSentCount(1); // the second try was refused by the ceiling: no retry
+        $this->assertSame(1, $this->attempts());
+        $this->assertSame(1, (int) DB::table('daily_metrics')->where('metric', Metrics::VOICE_FAILED)->sum('value'));
+    }
+
+    public function test_with_room_for_two_a_wrong_transcript_is_retried_once_and_both_calls_count(): void
+    {
+        $this->withKey(2);
+        $wrong = ['choices' => [['message' => ['audio' => ['data' => base64_encode('RIFFfake'), 'transcript' => 'I am sorry, I cannot help with that.']]]], 'usage' => []];
+        Http::fake(['api.openai.com/*' => Http::response($wrong)]);
+
+        $this->create('Hello there my friend')->assertJsonPath('voice', false);
+        $this->create('Hello there my friend')->assertJsonPath('voice', false);
+
+        Http::assertSentCount(2);
+        $this->assertSame(2, $this->attempts());
+    }
+
     public function test_a_call_that_was_charged_and_then_failed_still_counts(): void
     {
         Storage::fake();
@@ -106,7 +151,7 @@ class VoiceBudgetTest extends TestCase
 
         $this->create('Hello there my friend')->assertJsonPath('voice', false);
 
-        $this->assertSame(1, $this->attempts());
+        $this->assertSame(2, $this->attempts(), 'the retry is a second reservation');
         $this->assertSame(1, (int) DB::table('daily_metrics')->where('metric', Metrics::VOICE_FAILED)->sum('value'));
     }
 
@@ -117,7 +162,7 @@ class VoiceBudgetTest extends TestCase
 
         $this->create()->assertJsonPath('voice', false);
 
-        $this->assertSame(1, $this->attempts(), 'two tries, one reservation');
+        $this->assertSame(2, $this->attempts(), 'two tries, two reservations');
     }
 
     public function test_a_request_that_never_left_gives_the_attempt_back(): void
@@ -131,7 +176,7 @@ class VoiceBudgetTest extends TestCase
         }
 
         $this->assertSame(0, $this->attempts(), 'the connection was never established: nothing reached the provider');
-        $this->assertSame(2, (int) DB::table('daily_metrics')->where('metric', Metrics::VOICE_FAILED)->sum('value'), 'but they still show as failed voices');
+        $this->assertSame(2, (int) DB::table('daily_metrics')->where('metric', Metrics::VOICE_FAILED)->sum('value'), 'but each howler still shows as a failed voice');
     }
 
     public function test_a_timeout_keeps_the_attempt_because_the_call_may_have_been_processed(): void
@@ -141,7 +186,7 @@ class VoiceBudgetTest extends TestCase
 
         $this->create()->assertJsonPath('voice', false);
 
-        $this->assertSame(1, $this->attempts());
+        $this->assertSame(2, $this->attempts(), 'both tries may have been processed');
     }
 
     public function test_when_the_budget_cannot_be_read_the_howler_is_created_without_a_voice(): void

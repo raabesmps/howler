@@ -27,7 +27,7 @@ test.describe('hear an example', () => {
     await page.route('**/api/**', (route) => { apiCalls.push(route.request().url()); return route.abort() })
     await countSounds(page)
     await page.goto('/')
-    await page.getByLabel(/recipient name/i).fill('Ron')
+    await page.getByLabel(/recipient name/i).fill('Maria')
     await page.getByLabel(/your message/i).fill('what I was typing')
 
     await page.getByRole('button', { name: /hear an example/i }).click()
@@ -39,7 +39,7 @@ test.describe('hear an example', () => {
     // it ends by itself and lands back on the write screen, with what was typed
     await expect(dialog).toHaveCount(0, { timeout: 45_000 })
     await expect(page.getByLabel(/your message/i)).toHaveValue('what I was typing')
-    await expect(page.getByLabel(/recipient name/i)).toHaveValue('Ron')
+    await expect(page.getByLabel(/recipient name/i)).toHaveValue('Maria')
     expect(apiCalls).toEqual([])
   })
 

@@ -73,6 +73,34 @@ def counterpart(rel: Path) -> Path | None:
     return None
 
 
+def changelog_shape(text: str) -> list[tuple[str, list[int]]]:
+    """Per release (## heading), the number of top-level bullets under each ### section, in order."""
+    releases: list[tuple[str, list[int]]] = []
+    for line in strip_code(text).splitlines():
+        if line.startswith("## "):
+            releases.append((line[3:].strip(), []))
+        elif line.startswith("### ") and releases:
+            releases[-1][1].append(0)
+        elif line.startswith("- ") and releases and releases[-1][1]:
+            releases[-1][1][-1] += 1
+    return releases
+
+
+def changelog_problems() -> list[str]:
+    """The two changelogs must have the same bullets, section by section: a bullet swallowed by a bad edit shows up as a count mismatch."""
+    en, pt = ROOT / "CHANGELOG.md", ROOT / "CHANGELOG.pt-BR.md"
+    if not (en.exists() and pt.exists()):
+        return []
+    a, b = changelog_shape(en.read_text(encoding="utf-8")), changelog_shape(pt.read_text(encoding="utf-8"))
+    problems: list[str] = []
+    if len(a) != len(b):
+        return [f"CHANGELOG: {len(a)} releases in English, {len(b)} in Portuguese"]
+    for (name_en, counts_en), (name_pt, counts_pt) in zip(a, b):
+        if counts_en != counts_pt:
+            problems.append(f"CHANGELOG: '{name_en}' / '{name_pt}' have different bullets per section: English {counts_en}, Portuguese {counts_pt}")
+    return problems
+
+
 def main() -> int:
     problems: list[str] = []
     files = tracked_markdown()
@@ -109,11 +137,13 @@ def main() -> int:
         if other.name not in tab:
             problems.append(f"{rel}: the language tab (first 15 lines) does not point to {other.name}")
 
+    problems += changelog_problems()
+
     if problems:
         print("\n".join(sorted(problems)))
         print(f"\n{len(problems)} problem(s) in {len(files)} Markdown files")
         return 1
-    print(f"ok: {len(files)} Markdown files, every link resolves, every document has its counterpart in the other language")
+    print(f"ok: {len(files)} Markdown files, every link resolves, every document has its counterpart in the other language, the changelogs match bullet for bullet")
     return 0
 
 

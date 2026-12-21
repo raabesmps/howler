@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
+import { unlockAudio } from '../audio/engine'
 import { MAX_MESSAGE, MAX_NAME } from '../api/types'
 import { describeError } from '../lib/errors'
 import FanNotice from '../components/FanNotice.vue'
-import { t } from '../i18n'
+import ExampleStage from '../components/ExampleStage.vue'
+import { loadExampleVoice } from '../example/voice'
+import { lang, t } from '../i18n'
 
 const router = useRouter()
 const message = ref('')
@@ -13,6 +16,17 @@ const recipient = ref('')
 const busy = ref(false)
 const error = ref('')
 const field = ref<HTMLTextAreaElement | null>(null)
+
+// "Hear an example" plays over this screen, which stays mounted: closing it brings back exactly what was typed.
+const exampleOpen = ref(false)
+const exampleDone = ref('')
+const exampleButton = ref<HTMLButtonElement | null>(null)
+async function closeExample(): Promise<void> {
+  exampleOpen.value = false
+  exampleDone.value = t('exampleDone')
+  await nextTick()
+  exampleButton.value?.focus()
+}
 
 // Arriving from "Scream back" (a flag in the router state, nothing from the howler that was read): a reply placeholder.
 const isReply = window.history.state?.reply === true
@@ -39,7 +53,7 @@ async function seal(): Promise<void> {
 </script>
 
 <template>
-  <main class="compose">
+  <main class="compose" :inert="exampleOpen">
     <header class="top">
       <span class="wordmark">howler</span>
     </header>
@@ -57,11 +71,18 @@ async function seal(): Promise<void> {
         <p v-if="error" class="err" role="alert">{{ error }}</p>
         <button class="btn" type="button" :disabled="!canSeal" @click="seal">{{ busy ? t('sealing') : t('seal') }}</button>
         <p v-if="busy" class="wait" role="status">{{ t('sealingWait') }}</p>
+        <button
+          ref="exampleButton" class="example-link" type="button"
+          @pointerenter="loadExampleVoice(lang)" @focus="loadExampleVoice(lang)" @touchstart.passive="loadExampleVoice(lang)"
+          @click="exampleDone = ''; unlockAudio(); exampleOpen = true"
+        >{{ t('hearExample') }} <span class="loud">· {{ t('loudSound') }}</span></button>
+        <p class="sr-only" role="status">{{ exampleDone }}</p>
       </div>
     </div>
 
     <FanNotice class="notice" />
   </main>
+  <ExampleStage v-if="exampleOpen" @close="closeExample" />
 </template>
 
 <style scoped>
@@ -97,4 +118,6 @@ textarea:focus-visible, .to input:focus-visible { outline: none; }
 .notice { padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); }
 .wait { color: var(--muted); font-size: 13px; text-align: center; }
 .err { color: var(--warn); font-size: 14px; text-align: center; }
+.example-link { align-self: center; min-height: 44px; padding: 0 var(--space-3); background: transparent; border: 0; color: var(--text); font: 600 14px/1 var(--font-ui); text-decoration: underline; text-underline-offset: 3px; }
+.example-link .loud { color: var(--muted); font-weight: 500; text-decoration: none; display: inline-block; }
 </style>

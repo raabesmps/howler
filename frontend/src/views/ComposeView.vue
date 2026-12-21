@@ -9,6 +9,7 @@ import FanNotice from '../components/FanNotice.vue'
 import ExampleStage from '../components/ExampleStage.vue'
 import { loadExampleVoice } from '../example/voice'
 import { lang, t } from '../i18n'
+import { OCCASIONS, applySuggestion, canOffer, labelKey, pickOccasions, textKey, type Occasion } from '../lib/suggestions'
 
 const router = useRouter()
 const message = ref('')
@@ -16,6 +17,16 @@ const recipient = ref('')
 const busy = ref(false)
 const error = ref('')
 const field = ref<HTMLTextAreaElement | null>(null)
+
+// Ready-made notes: three of them, a different three each visit, offered only while the field is empty. Tapping fills it (editable, counter and focus follow).
+const occasions = pickOccasions(Math.floor(Math.random() * OCCASIONS.length))
+const offering = computed(() => canOffer(message.value))
+function suggest(o: Occasion): void {
+  const next = applySuggestion(message.value, t(textKey(o)))
+  if (next === null) return
+  message.value = next
+  field.value?.focus()
+}
 
 // "Hear an example" plays over this screen, which stays mounted: closing it brings back exactly what was typed.
 const exampleOpen = ref(false)
@@ -67,6 +78,11 @@ async function seal(): Promise<void> {
         <div class="meta"><span>{{ t('writtenToBeScreamed') }}</span><span :class="{ near: count >= 120 }">{{ count }} / {{ MAX_MESSAGE }}</span></div>
       </div>
 
+      <!-- always laid out (so the screen does not jump when the note gets its first letter), but hidden and unreachable once there is text -->
+      <div class="suggestions" :class="{ off: !offering }" role="group" :aria-label="t('suggestionsLabel')" :aria-hidden="!offering">
+        <button v-for="o in occasions" :key="o" type="button" class="chip" :tabindex="offering ? 0 : -1" @click="suggest(o)">{{ t(labelKey(o)) }}</button>
+      </div>
+
       <div class="actions">
         <p v-if="error" class="err" role="alert">{{ error }}</p>
         <button class="btn" type="button" :disabled="!canSeal" @click="seal">{{ busy ? t('sealing') : t('seal') }}</button>
@@ -114,6 +130,9 @@ textarea:focus-visible, .to input:focus-visible { outline: none; }
 .meta span { padding: 4px 8px; border-radius: var(--radius-s); background: rgba(18, 13, 10, 0.86); } /* a real backdrop, so the text keeps its contrast on the paper at any length */
 .meta .near { color: var(--flare-400); }
 
+.suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.suggestions.off { visibility: hidden; }
+.chip { min-height: 44px; padding: 0 var(--space-3); border-radius: 999px; border: 1px solid var(--muted); background: transparent; color: var(--text); font: 600 14px/1 var(--font-ui); }
 .actions { display: flex; flex-direction: column; gap: var(--space-2); }
 .notice { padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); }
 .wait { color: var(--muted); font-size: 13px; text-align: center; }

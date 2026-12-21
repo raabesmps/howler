@@ -16,8 +16,8 @@ const field = ref<HTMLTextAreaElement | null>(null)
 
 // Arriving from "Scream back" (a flag in the router state, nothing from the howler that was read): a reply placeholder.
 const isReply = window.history.state?.reply === true
-// `autofocus` only works on a full page load; coming from another screen the focus has to be put here.
-onMounted(() => field.value?.focus())
+// `autofocus` only works on a full page load; coming from "Scream back" the focus has to be put here (only there: the other screens keep their behaviour).
+onMounted(() => { if (isReply) field.value?.focus() })
 
 const count = computed(() => message.value.length)
 // the longer the message, the smaller the handwriting, so it always fits on the paper

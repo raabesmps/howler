@@ -30,7 +30,7 @@ test.describe('the whole journey', () => {
   })
 
   test('scream back: from the burned screen to a fresh write screen, nothing of the first howler goes along', async ({ request, page }) => {
-    const token = await createHowler(request, 'SECRET WORDS', 'Hermione')
+    const token = await createHowler(request, 'SECRET WORDS', 'Maria')
     await page.goto(linkFor(token))
     await openAndWatchItBurn(page)
 
@@ -43,7 +43,7 @@ test.describe('the whole journey', () => {
     await expect(message).toHaveValue('')
     await expect(page.getByLabel(/recipient name/i)).toHaveValue('')
     expect(page.url()).not.toContain(token)
-    expect(page.url().toLowerCase()).not.toContain('hermione')
+    expect(page.url().toLowerCase()).not.toContain('maria')
     expect(page.url()).not.toContain('?')
 
     // and it seals like any other howler

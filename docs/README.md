@@ -22,6 +22,7 @@ Everything here is in English, and each document has its Portuguese twin at the 
 | [ADR-004](decisions/ADR-004-hosting.md) | Hosting and how it is built |
 | [ADR-005](decisions/ADR-005-error-monitoring.md) | Error monitoring and what may leave the server |
 | [ADR-006](decisions/ADR-006-analytics.md) | Analytics on the write screen only |
+| [ADR-007](decisions/ADR-007-aggregate-metrics.md) | Aggregate metrics, without tracking anyone |
 
 A new decision is a short ADR (context, decision, alternatives, consequences) numbered in order.
 

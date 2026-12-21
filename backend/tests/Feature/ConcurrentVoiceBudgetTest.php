@@ -51,6 +51,7 @@ class ConcurrentVoiceBudgetTest extends TestCase
         DB::table('howler_reports')->delete();
         DB::table('howlers')->delete();
         DB::table('daily_metrics')->delete();
+        DB::table('idempotency_keys')->delete();
         @unlink($this->callsFile);
 
         parent::tearDown();

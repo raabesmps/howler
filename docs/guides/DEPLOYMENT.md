@@ -147,6 +147,16 @@ If a migration cannot follow this, say so in its pull request and plan the rollb
 
 **Money.** Google Cloud: Billing → Budgets & alerts, with a monthly amount and alerts at 50, 90 and 100 percent. OpenAI: the monthly limit on the account, and `HOWLER_VOICE_DAILY_LIMIT` as the second line.
 
+### Product metrics
+
+The product counts its own events in daily aggregates, with no howler, address or person in them ([ADR-007](../decisions/ADR-007-aggregate-metrics.md)). To read them, on the server:
+
+```
+docker compose -f docker-compose.prod.yml exec app php artisan howler:stats --days=30
+```
+
+It prints a table per day (created, opened, expired, voice generated, fallback, failed, reported), the totals and the rates: opened, expired and fallback over created, failed voices over attempts, and the average cost and latency of a voice. The cost is an estimate from the token counters; the prices are in `backend/config/howler.php` (`HOWLER_PRICE_INPUT_PER_MILLION`, `HOWLER_PRICE_OUTPUT_PER_MILLION`).
+
 ## 8. Backups
 
 The data is short-lived on purpose (a howler lives 7 days and is deleted once opened), so a backup is for a bad migration or a mistake, not for archival.

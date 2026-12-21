@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Exceptions\HowlerNotFound;
 use App\Exceptions\HowlerNotOpenable;
 use App\Models\Howler;
+use App\Services\Metrics;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -38,6 +39,9 @@ class OpenHowler
 
             return $howler->burn();
         });
+
+        // Counted only for the one request that got the content: the others threw above.
+        Metrics::increment(Metrics::OPENED);
 
         // After the commit, so a failure here can never un-burn the howler. The voice is read once, then deleted: it
         // goes to this caller only. Anything missed is swept by the purge.

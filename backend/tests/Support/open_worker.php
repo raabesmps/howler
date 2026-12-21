@@ -4,7 +4,7 @@
  * A separate PHP process for the concurrency test: it boots the app, waits until the agreed instant so every worker fires
  * together, opens the howler and prints "ok" (it got the message), "gone" (410) or "error".
  *
- * Usage: php open_worker.php <token> <start-at-unix-microtime>
+ * Usage: php open_worker.php <start-at-unix-microtime> <token>
  */
 
 use App\Actions\OpenHowler;
@@ -16,7 +16,7 @@ require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-[, $token, $startAt] = $argv;
+[, $startAt, $token] = $argv;
 while (microtime(true) < (float) $startAt) {
     usleep(200);
 }

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\HowlerStatus;
 use App\Models\Howler;
+use App\Services\Metrics;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +28,7 @@ class PurgeHowlers extends Command
     public function handle(): int
     {
         $expired = $this->expireOverdue();
+        Metrics::increment(Metrics::EXPIRED, $expired); // the counters are the product's history: nothing here deletes them
         $tombstones = $this->deleteOldTombstones();
         $orphans = $this->deleteOrphanedAudio();
 

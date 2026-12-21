@@ -6,6 +6,7 @@
  * explain to a person: NetworkError, RateLimitError, ValidationError, ServerError, and GoneError for a howler that is
  * burned, expired or unknown.
  */
+import { sleep } from '../lib/shake'
 import {
   GoneError,
   NetworkError,
@@ -27,6 +28,9 @@ interface OpenBody { message?: unknown; recipient_name?: unknown; audio?: { data
 interface GoneBody { status?: unknown }
 
 const STATES: readonly string[] = ['sealed', 'burned', 'expired']
+/** The server is still creating this very howler (a retry met the first request): ask again, for about as long as a creation can take (ADR-009). */
+const IN_PROGRESS_RETRIES = 35
+const IN_PROGRESS_WAIT_MS = 2000
 /** The state and the preview come from the same GET: share it for a moment instead of asking twice. */
 const LOOKUP_TTL_MS = 3000
 
@@ -37,14 +41,14 @@ function base64ToBytes(b64: string): ArrayBuffer {
   return bytes.buffer
 }
 
-export function createHttpApi(baseUrl = '/api', fetchImpl: Fetch = (...a) => fetch(...a)): HowlerApi {
+export function createHttpApi(baseUrl = '/api', fetchImpl: Fetch = (...a) => fetch(...a), wait: (ms: number) => Promise<void> = sleep): HowlerApi {
   const root = baseUrl.replace(/\/$/, '')
   const lookups = new Map<string, Promise<{ status: HowlerStatus; recipient: string }>>()
 
   async function call(path: string, init?: RequestInit): Promise<Response> {
     let res: Response
     try {
-      res = await fetchImpl(`${root}${path}`, { ...init, headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) } })
+      res = await fetchImpl(`${root}${path}`, { ...init, headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...(init?.headers as Record<string, string> | undefined) } })
     } catch {
       throw new NetworkError()
     }
@@ -88,11 +92,17 @@ export function createHttpApi(baseUrl = '/api', fetchImpl: Fetch = (...a) => fet
   }
 
   return {
-    async create({ message, recipient }: NewHowler) {
-      const res = await call('/howlers', {
-        method: 'POST',
-        body: JSON.stringify({ message: message.trim(), recipient_name: recipient.trim() || null }),
-      })
+    async create({ message, recipient, key }: NewHowler) {
+      const payload = JSON.stringify({ message: message.trim(), recipient_name: recipient.trim() || null })
+      let res: Response
+      for (let tries = 0; ; tries++) {
+        res = await call('/howlers', { method: 'POST', body: payload, headers: key ? { 'Idempotency-Key': key } : {} })
+        if (res.status !== 409 || !key || tries >= IN_PROGRESS_RETRIES) break
+        // 409 can be "still creating" (wait and ask again, the answer will be the stored one) or a real conflict (give up)
+        const reply = await json<{ code?: unknown }>(res.clone()).catch((): { code?: unknown } => ({}))
+        if (reply.code !== 'idempotency_in_progress') break
+        await wait(IN_PROGRESS_WAIT_MS)
+      }
       if (res.status === 422) return validation(res)
       if (res.status !== 201) throw new ServerError(res.status)
       const body = await json<{ token?: unknown; expires_at?: unknown; voice?: unknown }>(res)

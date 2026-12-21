@@ -28,6 +28,65 @@ describe('http api', () => {
     expect(JSON.parse(init.body as string)).toEqual({ message: 'HOW DARE YOU', recipient_name: 'Ana' })
   })
 
+  describe('idempotent creation (ADR-009)', () => {
+    const made = { token: 'abc', recipient_name: null, expires_at: '2026-11-30T18:48:46+00:00', voice: false }
+    const clientWithSequence = (...replies: Response[]) => {
+      const fetchMock = vi.fn()
+      for (const r of replies) fetchMock.mockResolvedValueOnce(r)
+      const wait = vi.fn().mockResolvedValue(undefined)
+      return { api: createHttpApi('/api', fetchMock as unknown as typeof fetch, wait), fetchMock, wait }
+    }
+
+    it('sends the key in the Idempotency-Key header, and no header without one', async () => {
+      const { api, fetchMock } = clientWithSequence(reply(201, made), reply(201, made))
+
+      await api.create({ message: 'Hi', recipient: '', key: 'key-0123456789abcdef' })
+      await api.create({ message: 'Hi', recipient: '' })
+
+      const [, withKey] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+      const [, without] = fetchMock.mock.calls[1] as unknown as [string, RequestInit]
+      expect((withKey.headers as Record<string, string>)['Idempotency-Key']).toBe('key-0123456789abcdef')
+      expect((withKey.headers as Record<string, string>)['Content-Type']).toBe('application/json')
+      expect(Object.keys(without.headers as Record<string, string>)).not.toContain('Idempotency-Key')
+    })
+
+    it('waits and asks again with the same key while the server is still creating, then gets the answer', async () => {
+      const inProgress = () => reply(409, { message: 'still', code: 'idempotency_in_progress' })
+      const { api, fetchMock, wait } = clientWithSequence(inProgress(), inProgress(), reply(201, made))
+
+      const result = await api.create({ message: 'Hi', recipient: '', key: 'key-0123456789abcdef' })
+
+      expect(result.token).toBe('abc')
+      expect(fetchMock).toHaveBeenCalledTimes(3)
+      expect(wait).toHaveBeenCalledTimes(2)
+      const keys = fetchMock.mock.calls.map((c) => ((c as unknown as [string, RequestInit])[1].headers as Record<string, string>)['Idempotency-Key'])
+      expect(new Set(keys)).toEqual(new Set(['key-0123456789abcdef']))
+    })
+
+    it('gives up after a while and says so as a server error the person can retry', async () => {
+      const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(reply(409, { code: 'idempotency_in_progress' })))
+      const api = createHttpApi('/api', fetchMock as unknown as typeof fetch, () => Promise.resolve())
+
+      await expect(api.create({ message: 'Hi', recipient: '', key: 'key-0123456789abcdef' })).rejects.toMatchObject({ name: 'ServerError' })
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(5)
+      expect(fetchMock.mock.calls.length).toBeLessThan(60)
+    })
+
+    it('does not retry a real conflict (the key was used for another howler)', async () => {
+      const { api, fetchMock } = clientWithSequence(reply(409, { code: 'idempotency_conflict' }))
+
+      await expect(api.create({ message: 'Hi', recipient: '', key: 'key-0123456789abcdef' })).rejects.toMatchObject({ name: 'ServerError' })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not retry a 409 when there was no key to retry with', async () => {
+      const { api, fetchMock } = clientWithSequence(reply(409, { code: 'idempotency_in_progress' }))
+
+      await expect(api.create({ message: 'Hi', recipient: '' })).rejects.toMatchObject({ name: 'ServerError' })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('sends no recipient name when there is none', async () => {
     const { api, fetchMock } = clientWith(reply(201, { token: 'abc', expires_at: '2026-11-30T18:48:46+00:00', voice: false }))
     await api.create({ message: 'Hi', recipient: '  ' })

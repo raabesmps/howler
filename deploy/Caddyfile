@@ -42,7 +42,10 @@
 		root * /srv/www
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
-		@shell not path /assets/*
+		# the example voices are versioned in their file name (example-en-v1.wav): a week in the browser, so "Hear an example" is instant after the first time
+		@example path /example/*
+		header @example Cache-Control "public, max-age=604800"
+		@shell not path /assets/* /example/*
 		header @shell Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server

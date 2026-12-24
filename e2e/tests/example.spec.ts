@@ -44,6 +44,17 @@ test.describe('hear an example', () => {
     expect(apiCalls).toEqual([])
   })
 
+  test('a frozen audio clock (no sound device, or the audio left suspended) cannot trap the person: the example still ends', { tag: CRIT }, async ({ page }) => {
+    // What a CI runner without a sound card does, and what a suspended context does on a phone: currentTime never moves.
+    await page.addInitScript(() => {
+      Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { get: () => 0, configurable: true })
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: /hear an example/i }).click()
+    await expect(page.getByRole('dialog', { name: /hear an example/i })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: /hear an example/i })).toHaveCount(0, { timeout: 45_000 })
+  })
+
   test('keyboard and screen reader: the focus goes in, mute works, Escape closes and the focus comes back', { tag: CRIT }, async ({ page }) => {
     await countSounds(page)
     await page.goto('/')

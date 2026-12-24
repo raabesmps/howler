@@ -10,7 +10,7 @@ What is tested, where, why, and what is deliberately not tested.
 |-------|------|-------|----------------|------------|
 | Backend | PHPUnit on a real PostgreSQL | `backend/tests` | The rules: states and their database constraints, the four endpoints, rate limits, retention, the voice (with OpenAI faked), and that two simultaneous openings give the message to one caller | `backend` job |
 | Frontend units | Vitest + jsdom | `frontend/src/**/*.test.ts` | The pieces with logic: the HTTP client and its errors, the error wording, text timing, audio helpers, mute memory, the link-preview tags, the burn performance budget | `frontend` job |
-| End to end | Playwright (Chromium, Pixel 7 viewport) | `e2e/tests` | A real browser against the real frontend, API and database: the journey, the single use, the failures, the sound controls, accessibility | `e2e` job |
+| End to end | Playwright: Chromium (Pixel 7 screen, everything), WebKit (iPhone 15 screen) and Firefox (the `@critical` subset) | `e2e/tests` | A real browser against the real frontend, API and database: the journey, the single use, the failures, the sound controls, accessibility | `e2e`, `e2e (webkit)` and `e2e (firefox)` jobs |
 
 The three layers answer different questions. The backend tests are the source of truth for the single-use promise (including a real concurrency test with 12 separate processes). The end-to-end tests prove the screens and the API agree with each other and with a person's keyboard and screen reader. The unit tests keep the logic fast to check.
 
@@ -30,11 +30,24 @@ The e2e API runs **without an OpenAI key**: howlers have no server voice and the
 ```
 # backend and frontend units: see docs/guides/DEVELOPMENT.md
 scripts/e2e-backend.sh            # where Docker runs: the API with the voice off, high rate limits, the howler_test database
-cd e2e && npm install && npx playwright install chromium
-npm test                          # starts the frontend itself; set E2E_API_TARGET if the API is not on :8000
+cd e2e && npm install && npx playwright install chromium webkit firefox
+npm test                          # the three engines; starts the frontend itself; set E2E_API_TARGET if the API is not on :8000
+npx playwright test --project=webkit   # one engine (chromium, webkit or firefox)
+E2E_ALL=1 npm test                # every test on every engine: to look for differences, not for CI
 ```
 
-Afterwards, `docker compose up -d --force-recreate backend` returns the API to normal development settings. In CI the same thing runs in the `e2e` job, and the report and traces are kept as an artifact when it fails.
+Afterwards, `docker compose up -d --force-recreate backend` returns the API to normal development settings. In CI the same thing runs in one job per engine (`e2e`, `e2e (webkit)`, `e2e (firefox)`), side by side, and each keeps its own report and traces as an artifact when it fails.
+
+**Run WebKit and Firefox where Linux runs (CI, or WSL).** Playwright's WebKit for Windows has no Web Audio and no `speechSynthesis` at all, which no real Safari lacks: every test that opens a howler fails there for that reason alone. On Linux it has both. On Windows, run the three engines in WSL with Node 22 (copy `frontend/` and `e2e/` without `node_modules`, `npm ci`, `npx playwright install --with-deps`).
+
+## The three engines
+
+- **Chromium** runs all of the tests, with one retry in CI.
+- **WebKit** (the engine under every iPhone browser, Safari included) and **Firefox** run the tests tagged `@critical` (`CRIT` in `e2e/tests/helpers.ts`): the whole journey and scream back, the single use, a dropped connection while sealing and while opening, the sound warning and the mute control, the keyboard, reduced motion, the example, the axe audit and the touch targets, and the light theme audit. The rest is the same code in the same page, so a second copy would cost minutes and prove nothing new. A new test that guards something an engine could render or play differently gets the tag.
+- **No retries** on those two: a retry would hide exactly the difference they are there to find.
+- Firefox in Playwright has no mobile emulation: it runs with the same phone size and touch, as a desktop engine.
+
+**What they prove and what they cannot.** They prove the screens, layout, contrast, focus, `fetch` failures, `prefers-reduced-motion` and the Web Audio and `speechSynthesis` calls work in that engine. They do not prove how Safari behaves with a real finger and a real speaker: Playwright clicks without a user gesture policy, so the rule that iOS keeps audio locked until a tap, and that a suspended context needs `resume()` after it, is not tested (the test only proves the app starts the sound on the tap and does not throw). The same goes for Web Share and the clipboard (they need https and a real share sheet) and for the voices the phone actually has. Those stay on the manual checklist below, on a physical iPhone.
 
 ## Accessibility: what is automated and what is a manual check
 
@@ -52,6 +65,7 @@ Manual checklist to run on a phone before a release (not automatable):
 - [ ] With "reduce motion" on at the system level: no shaking and no fire.
 - [ ] Mute before opening: nothing is heard, including the rumble and the paper tear.
 - [ ] Landscape orientation still works.
+- [ ] On a physical iPhone (Safari): the first tap on the seal starts the rumble and the voice (audio unlock), muting before opening keeps it silent, and the share button opens the share sheet.
 
 ## Performance
 
@@ -71,4 +85,4 @@ The throttled numbers vary from run to run because the budget needs a few frames
 
 - There is no coverage percentage on purpose. The risks are in behavior (single use, privacy, retention, failure handling), and those are tested directly, not measured by lines.
 - **Not covered by automation:** how the voice and the effects *sound* (they are judged by ear, ADR-002), how the burn *looks* on a real phone, the real OpenAI call (covered by a manual run with a key), and Web Share (it needs https and a real share sheet; the copy fallback is what the tests can reach).
-- **Known gaps:** only Chromium is tested (Safari and Firefox are not); the stress and load behavior of the API is not measured; the daily voice budget is tested with a small limit, not at 300.
+- **Known gaps:** WebKit and Firefox run the critical subset only, in Playwright's builds, not on a physical iPhone (what that adds is in "The three engines"); the stress and load behavior of the API is not measured; the daily voice budget is tested with a small limit, not at 300.

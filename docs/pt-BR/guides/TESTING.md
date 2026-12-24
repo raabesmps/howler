@@ -10,7 +10,7 @@ O que é testado, onde, por quê, e o que de propósito não é testado.
 |--------|-----------|------|-------------|------------|
 | Backend | PHPUnit num PostgreSQL de verdade | `backend/tests` | As regras: estados e suas restrições no banco, os quatro endpoints, limites de pedidos, retenção, a voz (com a OpenAI simulada) e que duas aberturas simultâneas entregam o recado a um só | job `backend` |
 | Unidades do frontend | Vitest + jsdom | `frontend/src/**/*.test.ts` | As peças com lógica: o cliente HTTP e seus erros, o texto dos erros, o tempo do texto, funções de áudio, a memória do mudo, as tags da prévia do link, o orçamento de desempenho da queima | job `frontend` |
-| Ponta a ponta | Playwright (Chromium, tela de Pixel 7) | `e2e/tests` | Um navegador de verdade contra o frontend, a API e o banco de verdade: a jornada, o uso único, as falhas, os controles de som, a acessibilidade | job `e2e` |
+| Ponta a ponta | Playwright: Chromium (tela de Pixel 7, tudo), WebKit (tela de iPhone 15) e Firefox (o subconjunto `@critical`) | `e2e/tests` | Um navegador de verdade contra o frontend, a API e o banco de verdade: a jornada, o uso único, as falhas, os controles de som, a acessibilidade | jobs `e2e`, `e2e (webkit)` e `e2e (firefox)` |
 
 As três camadas respondem a perguntas diferentes. Os testes do backend são a fonte da verdade da promessa de uso único (inclusive um teste real de concorrência com 12 processos separados). Os de ponta a ponta provam que as telas e a API concordam entre si e com o teclado e o leitor de tela de uma pessoa. Os de unidade mantêm a lógica rápida de conferir.
 
@@ -30,11 +30,24 @@ A API dos testes de ponta a ponta roda **sem chave da OpenAI**: os howlers não 
 ```
 # unidades do backend e do frontend: veja docs/pt-BR/guides/DEVELOPMENT.md
 scripts/e2e-backend.sh            # onde o Docker roda: a API com a voz desligada, limites altos, o banco howler_test
-cd e2e && npm install && npx playwright install chromium
-npm test                          # sobe o frontend sozinho; defina E2E_API_TARGET se a API não estiver na :8000
+cd e2e && npm install && npx playwright install chromium webkit firefox
+npm test                          # os três motores; sobe o frontend sozinho; defina E2E_API_TARGET se a API não estiver na :8000
+npx playwright test --project=webkit   # um motor só (chromium, webkit ou firefox)
+E2E_ALL=1 npm test                # todos os testes em todos os motores: para procurar diferenças, não para a CI
 ```
 
-Depois, `docker compose up -d --force-recreate backend` devolve a API às configurações normais de desenvolvimento. Na CI a mesma coisa roda no job `e2e`, e o relatório e os traces ficam guardados como artefato quando ele falha.
+Depois, `docker compose up -d --force-recreate backend` devolve a API às configurações normais de desenvolvimento. Na CI a mesma coisa roda em um job por motor (`e2e`, `e2e (webkit)`, `e2e (firefox)`), lado a lado, e cada um guarda o próprio relatório e os traces como artefato quando falha.
+
+**Rode WebKit e Firefox onde há Linux (CI ou WSL).** O WebKit do Playwright para Windows não tem Web Audio nem `speechSynthesis`, coisa que nenhum Safari de verdade deixa de ter: todo teste que abre um howler falha ali só por isso. No Linux ele tem os dois. No Windows, rode os três motores no WSL com Node 22 (copie `frontend/` e `e2e/` sem `node_modules`, `npm ci`, `npx playwright install --with-deps`).
+
+## Os três motores
+
+- **Chromium** roda todos os testes, com uma repetição na CI.
+- **WebKit** (o motor por baixo de todo navegador de iPhone, o Safari inclusive) e **Firefox** rodam os testes marcados com `@critical` (`CRIT` em `e2e/tests/helpers.ts`): a jornada completa e o gritar de volta, o uso único, a conexão que cai ao selar e ao abrir, o aviso de som e o mudo, o teclado, o movimento reduzido, o exemplo, a auditoria do axe e as áreas de toque, e a auditoria do tema claro. O resto é o mesmo código na mesma página, então uma segunda cópia custaria minutos e não provaria nada novo. Um teste novo que proteja algo que um motor possa desenhar ou tocar diferente ganha a marca.
+- **Sem repetição** nesses dois: repetir esconderia exatamente a diferença que eles existem para achar.
+- O Firefox do Playwright não tem emulação de celular: roda com o mesmo tamanho de tela e toque, como motor de desktop.
+
+**O que provam e o que não conseguem.** Provam que telas, layout, contraste, foco, falhas de `fetch`, `prefers-reduced-motion` e as chamadas de Web Audio e `speechSynthesis` funcionam naquele motor. Não provam como o Safari se comporta com um dedo e um alto-falante de verdade: o Playwright clica sem a política de gesto do usuário, então a regra de que o iOS mantém o áudio travado até um toque, e de que um contexto suspenso precisa de `resume()` depois dele, não é testada (o teste só prova que o app inicia o som no toque e não lança erro). O mesmo vale para o Web Share e a área de transferência (precisam de https e de uma folha de compartilhamento de verdade) e para as vozes que o aparelho realmente tem. Isso fica na lista manual abaixo, num iPhone físico.
 
 ## Acessibilidade: o que é automático e o que é conferência manual
 
@@ -52,6 +65,7 @@ Lista manual para rodar num celular antes de uma versão (não dá para automati
 - [ ] Com "reduzir movimento" ligado no sistema: sem tremor e sem fogo.
 - [ ] Mudo antes de abrir: nada é ouvido, inclusive o ronco e o papel rasgando.
 - [ ] A orientação paisagem continua funcionando.
+- [ ] Num iPhone físico (Safari): o primeiro toque no selo inicia o ronco e a voz (desbloqueio do áudio), silenciar antes de abrir mantém tudo mudo, e o botão de compartilhar abre a folha de compartilhamento.
 
 ## Desempenho
 
@@ -71,4 +85,4 @@ Os números com freio variam de uma execução para outra porque o orçamento pr
 
 - Não há percentual de cobertura, de propósito. Os riscos estão no comportamento (uso único, privacidade, retenção, tratamento de falhas), e isso é testado diretamente, não medido em linhas.
 - **Não coberto por automação:** como a voz e os efeitos *soam* (julgados de ouvido, ADR-002), como a queima *parece* num celular de verdade, a chamada real à OpenAI (coberta por uma execução manual com chave) e o Web Share (precisa de https e de uma folha de compartilhamento real; a alternativa de copiar é o que os testes alcançam).
-- **Lacunas conhecidas:** só o Chromium é testado (Safari e Firefox não); o comportamento da API sob carga não é medido; o orçamento diário de vozes é testado com um limite pequeno, não com 300.
+- **Lacunas conhecidas:** WebKit e Firefox rodam só o subconjunto crítico, nos builds do Playwright, não num iPhone físico (o que isso acrescenta está em "Os três motores"); o comportamento da API sob carga não é medido; o orçamento diário de vozes é testado com um limite pequeno, não com 300.

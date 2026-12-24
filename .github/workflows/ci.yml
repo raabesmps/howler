@@ -78,10 +78,17 @@ jobs:
       - name: Tests (on PostgreSQL)
         run: php artisan test
 
+  # One job per browser engine, side by side, so three engines cost the time of the slowest one. Chromium runs the whole suite
+  # and keeps the name `e2e` (the required check); WebKit (what every iPhone browser is built on) and Firefox run the tests
+  # tagged @critical (see e2e/playwright.config.ts). No engine is allowed to stop the others: a failing WebKit must not hide Firefox.
   e2e:
-    name: e2e
+    name: ${{ matrix.engine == 'chromium' && 'e2e' || format('e2e ({0})', matrix.engine) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
     services:
       postgres:
         image: postgres:17-alpine
@@ -138,10 +145,15 @@ jobs:
         working-directory: frontend
       - run: npm ci
         working-directory: e2e
-      - run: npx playwright install --with-deps chromium
+      - name: Browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ matrix.engine }}-${{ hashFiles('e2e/package-lock.json') }}
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
         working-directory: e2e
-      - name: End-to-end tests
-        run: npx playwright test
+      - name: End-to-end tests (${{ matrix.engine }})
+        run: npx playwright test --project=${{ matrix.engine }}
         working-directory: e2e
         env:
           E2E_API_TARGET: http://127.0.0.1:8000
@@ -149,7 +161,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.engine }}
           path: |
             e2e/playwright-report
             e2e/test-results

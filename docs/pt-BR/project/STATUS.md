@@ -2,7 +2,7 @@
 
 [English](../../project/STATUS.md) · [Português](STATUS.md)
 
-Checkpoint atual: CP11 concluído: a v1.0.0 está em produção em https://howler.aquifunciona.dev.br (a VM agora é uma e2-small, 2 GB). As fases do plano terminaram. Em produção desde 2026-11-28: o refinamento do layout (dois idiomas, dois temas, um envelope que fala, um link mais curto), os créditos no rodapé, o aviso de cookies e o Google Tag Manager só na tela de escrever (ADR-006). Próximo: a passada da dona por docs/guides/TESTING.md
+Checkpoint atual: CP11 concluído: a v1.0.0 está em produção em https://howler.aquifunciona.dev.br (a VM é uma e2-micro, 1 GB, com um arquivo de swap de 2 GB). As fases do plano terminaram. Em produção desde 2026-11-28: o refinamento do layout (dois idiomas, dois temas, um envelope que fala, um link mais curto), os créditos no rodapé, o aviso de cookies e o Google Tag Manager só na tela de escrever (ADR-006). A versão v1.1.0 (o épico #41, "entender, medir, aguentar") está em andamento. Próximo: a passada da dona por docs/guides/TESTING.md
 Última tag: v1.0.0 e cp11 (antes delas: cp10, cp9, cp8, cp7, cp6, prototype-approved, cp5, cp4, cp3)
 Aguardando aprovação: não
 
@@ -25,10 +25,12 @@ Aguardando aprovação: não
 - 2026-11-28 Créditos ("Feito por Raabe" com o LinkedIn dela), um aviso de cookies (LGPD: consentimento antes de qualquer analytics, recusar e aceitar lado a lado, um link Cookies no rodapé) e o Google Tag Manager só na tela de escrever (ADR-006), PR #39. Deploy junto com o refinamento do layout: teste de fumaça 33 de 33; conferido no site de verdade que nada do Google carrega antes da escolha e que a CSP não bloqueia nada depois do aceite.
 - 2026-11-24 Refinamento do layout mergeado (PRs #36 e #37), com deploy em 2026-11-28: token de link de 22 caracteres; português e inglês; tema claro e escuro; tela de escrever compacta; botões de compartilhar menores; um envelope que fala; o grito e a queima como palco escuro de tela cheia. E2E 39 de 39, incluindo a auditoria de acessibilidade no tema claro e em português.
 - 2026-11-24 CP11 aprovado e publicado. O primeiro deploy de produção voltou sozinho (o teste de fumaça procurava `audio/wav`, mas o Laravel escreve `audio\/wav`: erro do teste, corrigido no PR #34); o segundo deploy passou no teste de fumaça 33 de 33. Tags cp11 e v1.0.0, release no GitHub, issues #11 e #12 fechadas.
+- 2026-12-24 v1.1 (épico #41) até agora, uma pull request por issue: "Gritar de volta" (#43, PR #52), "Ouvir um exemplo" (#42, PR #53), sugestões por ocasião (#44, PR #54), métricas agregadas (#45, PR #55, ADR-007), o teto diário de voz aguentando um pico (#46, PR #56, ADR-008), criação idempotente (#47, PR #57, ADR-009) e testes ponta a ponta no WebKit e no Firefox (#48, PR #58; também corrigiu o envelope fechado passando por baixo das palavras numa tela baixa e um relógio de áudio parado que podia prender a tela). As ondas 1 e 2 foram para produção em 2026-12-21 e as métricas coletam desde então.
 - O refinamento do layout e uma passada pelo docs/pt-BR/guides/TESTING.md estão previstos para depois de terminadas as fases (pedido da dona do projeto).
 - Ainda aberto do CP5: a prévia online. Ela vira o deploy de staging do CP10 (issue #6).
 
 ## A seguir
 - A passada da dona por docs/guides/TESTING.md.
 - No painel do GTM: manter só a tag do Google (GA4) neste site; excluir este hostname das tags do Google Ads que estiverem no mesmo container.
-- Opcional: projetos e DSNs do Sentry, restringir o SSH ao endereço da dona, aumentar o pool do PHP para a VM de 2 GB.
+- v1.1 (épico #41): operação (#49, em revisão), endurecimento (#50) e depois a versão (#51). As ações da dona estão na pull request da #49: projetos e DSNs do Sentry (só depois de um deploy que já tenha a limpeza dos argumentos da pilha) e a conferência de memória do pool do PHP na VM.
+- Decisão da dona: restringir o SSH a um endereço faz o deploy do GitHub parar (ele conecta a partir dos runners do GitHub). A saída é o túnel IAP do Google, que muda o caminho do deploy (DEPLOYMENT.md, "SSH e o deploy").

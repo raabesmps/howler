@@ -2,7 +2,7 @@
 
 [English](STATUS.md) · [Português](../pt-BR/project/STATUS.md)
 
-Current checkpoint: CP11 done: v1.0.0 is in production at https://howler.aquifunciona.dev.br (the VM is now an e2-small, 2 GB). The phases of the plan are finished. In production since 2026-11-28: the layout refinement (two languages, two themes, a talking envelope, a shorter link), the credits in the footer, the cookie notice and Google Tag Manager on the write screen only (ADR-006). Next: the owner's pass through docs/guides/TESTING.md
+Current checkpoint: CP11 done: v1.0.0 is in production at https://howler.aquifunciona.dev.br (the VM is an e2-micro, 1 GB, with a 2 GB swap file). The phases of the plan are finished. In production since 2026-11-28: the layout refinement (two languages, two themes, a talking envelope, a shorter link), the credits in the footer, the cookie notice and Google Tag Manager on the write screen only (ADR-006). Release v1.1.0 (the epic #41, "understand, measure, hold up") is in progress. Next: the owner's pass through docs/guides/TESTING.md
 Last tag: v1.0.0 and cp11 (before them: cp10, cp9, cp8, cp7, cp6, prototype-approved, cp5, cp4, cp3)
 Awaiting approval: no
 
@@ -25,10 +25,12 @@ Awaiting approval: no
 - 2026-11-28 Credits ("Made by Raabe" with her LinkedIn), a cookie notice (LGPD: consent before any analytics, refuse and accept side by side, a Cookies link in the footer) and Google Tag Manager on the write screen only (ADR-006), PR #39. Deployed together with the layout refinement: smoke test 33 of 33; checked on the live site that nothing from Google loads before the choice and that the CSP blocks nothing after accepting.
 - 2026-11-24 Layout refinement merged (PRs #36 and #37), deployed on 2026-11-28: a 22-character link token; Portuguese and English; light and dark theme; a compact write screen; smaller share buttons; a talking envelope; the scream and the burn as a full-window dark stage. E2E 39 of 39, including the accessibility audit in the light theme and in Portuguese.
 - 2026-11-24 CP11 approved and released. The first production deploy rolled back by itself (the smoke test looked for `audio/wav` but Laravel writes `audio\/wav`: a mistake in the test, fixed in PR #34); the second deploy passed the smoke test 33 of 33. Tags cp11 and v1.0.0, GitHub release, issues #11 and #12 closed.
+- 2026-12-24 v1.1 (epic #41) so far, one pull request per issue: "Scream back" (#43, PR #52), "Hear an example" (#42, PR #53), suggestions by occasion (#44, PR #54), aggregate metrics (#45, PR #55, ADR-007), the daily voice ceiling held under a burst (#46, PR #56, ADR-008), idempotent creation (#47, PR #57, ADR-009) and end-to-end tests on WebKit and Firefox (#48, PR #58; it also fixed the closed envelope running under the words on a short screen and a frozen audio clock that could trap the screen). Waves 1 and 2 were deployed on 2026-12-21 and the metrics have been collecting since then.
 - Refinement of the layout and a pass through docs/guides/TESTING.md are planned after the phases are finished (requested by the owner).
 - Still open from CP5: the online preview. It becomes the staging deploy of CP10 (issue #6).
 
 ## Next
 - The owner's pass through docs/guides/TESTING.md.
 - In the GTM panel: keep only the Google tag (GA4) on this site; exclude this hostname from any Google Ads tags that live in the same container.
-- Optional: Sentry projects and DSNs, restrict SSH to the owner's address, raise the PHP pool for the 2 GB VM.
+- v1.1 (epic #41): ops (#49, in review), hardening (#50), then the release (#51). The owner's actions are in the pull request of #49: Sentry projects and DSNs (only after a deploy that has its stack-argument scrubbing), and the memory check of the PHP pool on the VM.
+- Decision for the owner: restricting SSH to one address stops the GitHub deploy (it connects from GitHub's runners). The way out is Google's IAP tunnel, which changes the deploy path (DEPLOYMENT.md, "SSH and the deploy").

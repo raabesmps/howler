@@ -33,7 +33,7 @@ Create the VM in the Google Cloud console (or with `gcloud`) with these properti
 
 - Debian 12 or Ubuntu 24.04 LTS (any release with Docker's own packages; very new releases may lack them).
 - A **static external IP** (so the DNS record never has to change).
-- Firewall rules: allow TCP 80, TCP and UDP 443 from anywhere, and TCP 22 only from your own address if you can.
+- Firewall rules: allow TCP 80, TCP and UDP 443 from anywhere. TCP 22 is the open question: see "SSH and the deploy" in section 7 before restricting it.
 
 **Shortcut:** `deploy/server-setup.sh` does everything in the list below except the firewall and the SSH settings: `sudo bash server-setup.sh "<the public half of the deploy key>"` (copy the file to the VM first; read it before running it, it is short). To do it by hand instead, as root or with sudo:
 
@@ -136,10 +136,20 @@ If a migration cannot follow this, say so in its pull request and plan the rollb
 ## 7. Monitoring, logs, alerts
 
 **Sentry** (optional, the owner's account; read ADR-005 first: tokens and messages must never reach it).
-1. Create two Sentry projects: one for PHP/Laravel, one for Vue.
-2. Put the Laravel DSN in `/opt/howler/.env` as `SENTRY_LARAVEL_DSN`, and the Vue DSN in the repository variable `SENTRY_FRONTEND_DSN`. Deploy again.
-3. Send a test event: on the server `docker compose -f docker-compose.prod.yml exec app php artisan sentry:test`, and throw an error in the page (browser console on the site: `setTimeout(() => { throw new Error('sentry test') })`).
-4. **Open both events in Sentry and confirm there is no token, no message, no IP and no cookies.** The scrubber is tested, and this is the check with the real service.
+1. Create two Sentry projects: one for PHP/Laravel, one for Vue. In **each** one: Settings, Security & Privacy, turn on "Prevent Storing of IP Addresses" (the app sends no address, and this makes Sentry not infer one from the connection either).
+2. **Only after the release that scrubs stack arguments is deployed** (v1.1: before it, an error raised while a call held a token or a message would have sent it in the trace): put the Laravel DSN in `/opt/howler/.env` as `SENTRY_LARAVEL_DSN`, and the Vue DSN in the repository variable `SENTRY_FRONTEND_DSN`. Deploy again (the page's DSN is built into the page).
+3. Send the test events: on the server `docker compose -f docker-compose.prod.yml exec app php artisan howler:sentry-test`, and throw an error in the page (browser console on the site: `setTimeout(() => { throw new Error('sentry test') })`). Use `howler:sentry-test`, not `sentry:test`: Sentry's own command builds a fresh client on purpose, without this application's options and scrubber, so it only proves the DSN works.
+4. **Open both events in Sentry.** The server one must show `[token]` where the command put a fake token, no `vars` on any frame, no user, no IP, no cookies. The page one must have no address with `#/h/...`, no user and no breadcrumbs. Reading the fake token (`FakeTokenForSentryTest`) anywhere means the scrubbing is not working: switch Sentry off (empty the DSN) and fix it before using it. `SentryWirePayloadTest` runs the same check in CI on the real serialized payload; this is the check with the real service.
+
+**Memory and the PHP-FPM pool (the 1 GB VM).** The pool is `pm.max_children = 8` (`docker/php-fpm.prod.conf`). The budget on the e2-micro with its 2 GB swap: system and Docker about 250 MB, PostgreSQL about 150 MB, Caddy about 40 MB and the scheduler about 60 MB leave roughly 500 MB for PHP-FPM; a worker is 30 to 60 MB, so a full pool is 240 to 480 MB, and with `pm = dynamic` two workers are enough while it is quiet. These are estimates from the sizes of the pieces, not a measurement on the VM: **check them there** and lower the pool if they do not hold.
+```
+free -m                                                                    # "available" is what matters
+docker stats --no-stream                                                   # memory per container
+docker compose -f docker-compose.prod.yml exec app sh -c 'ps -o rss= -C php-fpm | sort -n'   # KB per worker
+```
+Rule: with the pool busy, "available" memory stays above about 150 MB and swap is not growing. If a worker averages more than about 55 MB or the machine swaps under normal use, lower `pm.max_children` to 6 (a creation holds a worker while the voice is made, so fewer workers means a queue sooner, not an error). Raise it only with more RAM (about 20 for 4 GB).
+
+**SSH and the deploy.** The deploy workflow connects to the VM over SSH from GitHub's runners, whose addresses change and are not a short fixed list. Restricting port 22 to the owner's address therefore **stops the deploy**: do not do it with the deploy as it is. Until that is solved, port 22 stays open with keys only, no password and no root login (section 2), and unattended security updates on. The way to close it without losing the workflow is Google's Identity-Aware Proxy: port 22 allowed only from the owner's address and from Google's IAP range (`35.235.240.0/20`), the workflow signing in to Google Cloud with Workload Identity Federation (no key stored) and using `gcloud compute ssh --tunnel-through-iap`. That changes the deploy path, so it needs the owner's decision and its own pull request and test deploy; it is not done.
 
 **Logs.** `cd /opt/howler && docker compose -f docker-compose.prod.yml logs --tail 100 app` (or `web`, `scheduler`, `db`). Laravel logs go to the container's stderr. Docker keeps up to 30 MB per container (section 2).
 
@@ -183,7 +193,7 @@ None of them is in the repository, in an image or in a log.
 
 The runbook was written before the first deploy and corrected by it. Checked on the real VM: https with a Let's Encrypt certificate and the redirect from http; the security headers and the Content-Security-Policy, with no console errors in a real browser; the whole flow with the real voice; one-time opening; the per-IP limits seeing the visitor's real address; the hourly purge on the scheduler; a daily dump in cron; an automatic redeploy, both rollbacks (on the server, and by deploying an older tag from the workflow) and, locally on the same images, a deliberately broken version rolling back by itself. The first deploy found and fixed three things: the app healthcheck (BusyBox `pgrep -x`), CRLF line endings in secrets saved from PowerShell, and `cron` missing on Ubuntu minimal.
 
-**Still the owner's:** Sentry, with the check that no token or message appears in a real event (section 7), and restricting SSH (port 22) to the owner's address.
+**Still the owner's:** Sentry, with the check that no token or message appears in a real event (section 7), the memory check of the PHP-FPM pool on the VM (section 7), and the decision on SSH (port 22): restricting it to one address stops the GitHub deploy, see "SSH and the deploy" in section 7.
 
 ## Troubleshooting
 

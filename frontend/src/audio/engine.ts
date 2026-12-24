@@ -88,9 +88,13 @@ export interface VoicePlayback {
   stop(): void
 }
 
+/** How far behind the wall clock the audio clock may fall before the wall clock takes over, in seconds. */
+const STALL_GRACE = 1.5
+
 export function playVoice(buffer: AudioBuffer): VoicePlayback {
   const c = audioContext()
   const start = c.currentTime + 0.08
+  const wallStart = performance.now()
   const src = c.createBufferSource()
   src.buffer = buffer
   const analyser = c.createAnalyser(); analyser.fftSize = 512
@@ -101,7 +105,10 @@ export function playVoice(buffer: AudioBuffer): VoicePlayback {
   let smooth = 0
   return {
     duration: buffer.duration,
-    time: () => c.currentTime - start,
+    // The audio clock drives the words, but it can stand still: a phone that left the context suspended, a machine with no sound
+    // device. A screen that waits for a clock that never moves traps the person (and the howler is already spent), so the wall
+    // clock, a little behind, is a floor: when the audio runs it is never the larger of the two, and when it stalls the end still comes.
+    time: () => Math.max(c.currentTime - start, (performance.now() - wallStart) / 1000 - 0.08 - STALL_GRACE),
     level: () => {
       analyser.getByteTimeDomainData(data)
       let peak = 0

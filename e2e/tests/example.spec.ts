@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { CRIT } from './helpers'
 
 /*
  * "Hear an example": a fixed howler with a pre-made voice served as a static file. It must work with no backend at all,
@@ -22,7 +23,7 @@ async function countSounds(page: Page): Promise<void> {
 const started = (page: Page): Promise<number[]> => page.evaluate(() => (window as unknown as { __started: number[] }).__started)
 
 test.describe('hear an example', () => {
-  test('plays without any backend: the voice, the words, the burn, and back to the untouched write screen', async ({ page }) => {
+  test('plays without any backend: the voice, the words, the burn, and back to the untouched write screen', { tag: CRIT }, async ({ page }) => {
     const apiCalls: string[] = []
     await page.route('**/api/**', (route) => { apiCalls.push(route.request().url()); return route.abort() })
     await countSounds(page)
@@ -43,7 +44,18 @@ test.describe('hear an example', () => {
     expect(apiCalls).toEqual([])
   })
 
-  test('keyboard and screen reader: the focus goes in, mute works, Escape closes and the focus comes back', async ({ page }) => {
+  test('a frozen audio clock (no sound device, or the audio left suspended) cannot trap the person: the example still ends', { tag: CRIT }, async ({ page }) => {
+    // What a CI runner without a sound card does, and what a suspended context does on a phone: currentTime never moves.
+    await page.addInitScript(() => {
+      Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { get: () => 0, configurable: true })
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: /hear an example/i }).click()
+    await expect(page.getByRole('dialog', { name: /hear an example/i })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: /hear an example/i })).toHaveCount(0, { timeout: 45_000 })
+  })
+
+  test('keyboard and screen reader: the focus goes in, mute works, Escape closes and the focus comes back', { tag: CRIT }, async ({ page }) => {
     await countSounds(page)
     await page.goto('/')
     await page.getByLabel(/your message/i).fill('still here')
@@ -78,7 +90,7 @@ test.describe('hear an example', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
-  test('reduced motion: the words arrive and it ends without the fire', async ({ browser }) => {
+  test('reduced motion: the words arrive and it ends without the fire', { tag: CRIT }, async ({ browser }) => {
     const context = await browser.newContext({ ...test.info().project.use, reducedMotion: 'reduce' })
     const page = await context.newPage()
     await page.goto('/')

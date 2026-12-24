@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { createHowler, linkFor } from './helpers'
+import { createHowler, CRIT, linkFor } from './helpers'
 
 /* Language and theme: the two buttons in the top right corner, what they change, and that the choice is remembered. */
 
@@ -65,7 +65,7 @@ test.describe('theme', () => {
     await expect(page.getByRole('button', { name: 'Use the dark theme' })).toBeVisible()
   })
 
-  test('every light-theme screen passes the accessibility audit', async ({ page, request }) => {
+  test('every light-theme screen passes the accessibility audit', { tag: CRIT }, async ({ page, request }) => {
     await page.addInitScript(() => localStorage.setItem('howler.theme', 'light'))
     await page.goto('/')
     await page.getByLabel(/your message/i).fill('x'.repeat(130))

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { createHowler, linkFor } from './helpers'
+import { createHowler, CRIT, linkFor } from './helpers'
 
 /*
  * Automated accessibility audit (axe-core, WCAG 2.0/2.1 A and AA) of every screen a person can reach.
@@ -28,7 +28,7 @@ async function audit(page: Page): Promise<void> {
   expect(summary, summary.join('\n')).toEqual([])
 }
 
-test.describe('accessibility (axe)', () => {
+test.describe('accessibility (axe)', { tag: CRIT }, () => {
   test('write screen', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Seal it' })).toBeVisible()
@@ -102,7 +102,7 @@ test.describe('accessibility (axe)', () => {
   })
 })
 
-test.describe('structure a screen reader relies on', () => {
+test.describe('structure a screen reader relies on', { tag: CRIT }, () => {
   test('every screen has a title, one main landmark and one level-1 heading where it has a heading', async ({ page, request }) => {
     const token = await createHowler(request)
     for (const path of ['/', linkFor(token), linkFor('missing-token-0000000000000000000')]) {
@@ -121,7 +121,7 @@ test.describe('structure a screen reader relies on', () => {
   })
 })
 
-test.describe('focus and touch targets', () => {
+test.describe('focus and touch targets', { tag: CRIT }, () => {
   test('when the howler ends, focus lands on the outcome so a screen reader announces it', async ({ page, request }) => {
     const token = await createHowler(request)
     await request.post(`/api/howlers/${token}/open`)

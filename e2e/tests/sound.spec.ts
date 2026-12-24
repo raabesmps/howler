@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { createHowler, linkFor } from './helpers'
+import { createHowler, CRIT, linkFor } from './helpers'
 
-test.describe('loud sound: the warning and the mute control', () => {
+test.describe('loud sound: the warning and the mute control', { tag: CRIT }, () => {
   test('the recipient is warned and can mute before anything plays', async ({ page, request }) => {
     const token = await createHowler(request)
     await page.goto(linkFor(token))
@@ -16,13 +16,16 @@ test.describe('loud sound: the warning and the mute control', () => {
 
   test('muted stays muted when the envelope screams, even with the browser voice', async ({ page, request }) => {
     // record what the browser voice is asked to do (the server voice is off in these runs)
+    // Hooked on the prototype, not on window.speechSynthesis: WebKit hands the page a fresh speechSynthesis object after the
+    // init script ran, so a patch on the instance silently disappears there.
     await page.addInitScript(() => {
       ;(window as unknown as { __spoken: number[] }).__spoken = []
-      const original = window.speechSynthesis?.speak?.bind(window.speechSynthesis)
-      if (window.speechSynthesis) {
-        window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+      const proto = window.SpeechSynthesis?.prototype
+      const original = proto?.speak
+      if (proto && original) {
+        proto.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
           ;(window as unknown as { __spoken: number[] }).__spoken.push(u.volume)
-          original?.(u)
+          return original.call(this, u)
         }
       }
     })

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { createHowler, linkFor, openAndWatchItBurn } from './helpers'
+import { createHowler, CRIT, linkFor, openAndWatchItBurn } from './helpers'
 
 test.describe('the whole journey', () => {
-  test('write it, share the link, the other person opens it, it screams and burns', async ({ page, browser }) => {
+  test('write it, share the link, the other person opens it, it screams and burns', { tag: CRIT }, async ({ page, browser }) => {
     // the sender
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Seal it' })).toBeDisabled()
@@ -29,7 +29,7 @@ test.describe('the whole journey', () => {
     await other.close()
   })
 
-  test('scream back: from the burned screen to a fresh write screen, nothing of the first howler goes along', async ({ request, page }) => {
+  test('scream back: from the burned screen to a fresh write screen, nothing of the first howler goes along', { tag: CRIT }, async ({ request, page }) => {
     const token = await createHowler(request, 'SECRET WORDS', 'Maria')
     await page.goto(linkFor(token))
     await openAndWatchItBurn(page)
@@ -52,7 +52,7 @@ test.describe('the whole journey', () => {
     await expect(page.getByLabel('Your one-time link')).toBeVisible({ timeout: 30_000 })
   })
 
-  test('the link works once: a second visit, from anywhere, is refused', async ({ request, browser }) => {
+  test('the link works once: a second visit, from anywhere, is refused', { tag: CRIT }, async ({ request, browser }) => {
     const token = await createHowler(request)
 
     const first = await browser.newContext({ ...test.info().project.use })
@@ -96,7 +96,7 @@ test.describe('the whole journey', () => {
     expect(statuses).toEqual([200, 410, 410, 410, 410, 410])
   })
 
-  test('looking at the link does not burn it (what a chat app preview does)', async ({ request, page }) => {
+  test('looking at the link does not burn it (what a chat app preview does)', { tag: CRIT }, async ({ request, page }) => {
     const token = await createHowler(request)
 
     await request.get(`/api/howlers/${token}`)
@@ -147,7 +147,7 @@ test.describe('when things go wrong', () => {
     await expect(page.getByRole('button', { name: /open the howler/i })).toBeVisible()
   })
 
-  test('the connection drops after the server made the howler: tapping again gets the same link, not a second howler', async ({ page }) => {
+  test('the connection drops after the server made the howler: tapping again gets the same link, not a second howler', { tag: CRIT }, async ({ page }) => {
     const keys: string[] = []
     let firstToken = ''
     await page.route('**/api/howlers', async (route) => {
@@ -198,7 +198,7 @@ test.describe('when things go wrong', () => {
     expect(keys[1]).not.toBe(keys[0])
   })
 
-  test('the connection drops when opening: the envelope stays closed and can be tried again', async ({ page, request }) => {
+  test('the connection drops when opening: the envelope stays closed and can be tried again', { tag: CRIT }, async ({ page, request }) => {
     const token = await createHowler(request)
     await page.goto(linkFor(token))
     await expect(page.getByRole('button', { name: /open the howler/i })).toBeVisible()
@@ -223,7 +223,7 @@ test.describe('when things go wrong', () => {
 })
 
 test.describe('keyboard and reduced motion', () => {
-  test('the whole opening works from the keyboard', async ({ page, request }) => {
+  test('the whole opening works from the keyboard', { tag: CRIT }, async ({ page, request }) => {
     const token = await createHowler(request)
     await page.goto(linkFor(token))
     const seal = page.getByRole('button', { name: /open the howler/i })
@@ -236,7 +236,7 @@ test.describe('keyboard and reduced motion', () => {
   test.describe('prefers-reduced-motion', () => {
     test.use({ reducedMotion: 'reduce' })
 
-    test('the words still arrive and it ends, without the fire', async ({ page, request }) => {
+    test('the words still arrive and it ends, without the fire', { tag: CRIT }, async ({ page, request }) => {
       const token = await createHowler(request, 'CALM DOWN')
       await page.goto(linkFor(token))
       await page.getByRole('button', { name: /open the howler/i }).click({ force: true })

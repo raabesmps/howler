@@ -12,6 +12,7 @@ import { defineConfig, devices } from '@playwright/test'
  */
 const PORT = Number(process.env.E2E_PORT ?? 4173)
 const API = process.env.E2E_API_TARGET ?? 'http://localhost:8000'
+const CRITICAL = process.env.E2E_ALL ? /.*/ : /@critical/
 
 export default defineConfig({
   testDir: './tests',
@@ -25,8 +26,25 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    ...devices['Pixel 7'], // mobile first
   },
+  /*
+   * Three engines. Chromium runs everything. WebKit (what every iPhone browser is built on) and Firefox run the critical
+   * subset: the tests tagged @critical (the whole journey, single use, sound and mute, reduced motion, keyboard, axe).
+   * The rest is the same code in the same page, so a second copy of it would cost time and prove nothing new.
+   * The new engines never retry: a retry would hide exactly the engine differences this exists to find. (Chromium keeps its one CI retry.)
+   * E2E_ALL=1 runs everything on every engine: for looking for differences, not for CI.
+   */
+  projects: [
+    { name: 'chromium', use: { ...devices['Pixel 7'] } }, // mobile first
+    { name: 'webkit', grep: CRITICAL, retries: 0, use: { ...devices['iPhone 15'] } },
+    {
+      // Playwright's Firefox has no mobile emulation (isMobile is not supported): same phone size and touch, desktop engine.
+      name: 'firefox',
+      grep: CRITICAL,
+      retries: 0,
+      use: { ...devices['Pixel 7'], isMobile: false, defaultBrowserType: 'firefox' },
+    },
+  ],
   webServer: {
     // The production build, not the dev server: it is what ships, and the dev server can reload the page in the middle of a test
     // (it re-optimises dependencies the first time a lazy screen loads), which made tests flaky.

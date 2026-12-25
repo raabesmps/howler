@@ -25,6 +25,7 @@ Tudo aqui está em inglês, e cada documento tem o seu gêmeo em português no m
 | [ADR-007](decisions/ADR-007-aggregate-metrics.md) | Métricas agregadas, sem rastrear ninguém |
 | [ADR-008](decisions/ADR-008-voice-budget.md) | O teto diário de voz conta tentativas e as reserva antes |
 | [ADR-009](decisions/ADR-009-idempotent-create.md) | Criação idempotente, e o que ela faz com o "só o hash é guardado" |
+| [ADR-010](decisions/ADR-010-offsite-backup.md) | Sem cópia do backup fora da VM (por enquanto) |
 
 Uma decisão nova é um ADR curto (contexto, decisão, alternativas, consequências) numerado em ordem.
 

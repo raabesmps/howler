@@ -25,6 +25,7 @@ Everything here is in English, and each document has its Portuguese twin at the 
 | [ADR-007](decisions/ADR-007-aggregate-metrics.md) | Aggregate metrics, without tracking anyone |
 | [ADR-008](decisions/ADR-008-voice-budget.md) | The daily voice ceiling counts attempts and reserves them first |
 | [ADR-009](decisions/ADR-009-idempotent-create.md) | Idempotent creation, and what it does to "only the hash is kept" |
+| [ADR-010](decisions/ADR-010-offsite-backup.md) | No copy of the backup outside the VM (for now) |
 
 A new decision is a short ADR (context, decision, alternatives, consequences) numbered in order.
 

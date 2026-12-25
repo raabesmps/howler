@@ -174,7 +174,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       # Only builds (nothing is pushed): proves the production images still build, so a broken Dockerfile never reaches main.
       - name: Build the app image
         uses: docker/build-push-action@v6

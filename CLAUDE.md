@@ -32,7 +32,7 @@ Run them from the repository root unless a folder is given. Docker runs inside W
 | frontend (`cd frontend`) | `npm run lint`, `npm run typecheck` | `npm test` (Vitest). On Windows run it from a path with an uppercase drive letter (`C:/...`) or it fails with "Cannot read properties of undefined (reading 'config')" |
 | backend (`backend/`, in the container) | `docker compose run --rm backend ./vendor/bin/pint --test` | `docker compose run --rm backend php artisan test` (real PostgreSQL) |
 | e2e (`e2e/`) | n/a | `scripts/e2e-backend.sh` (where Docker runs), then `cd e2e && npx playwright test` (see docs/guides/TESTING.md). It leaves the API in test mode: `docker compose up -d --force-recreate backend` restores it |
-| docs | `python scripts/check-docs.py` (links, anchors, the Portuguese twin of every document; also a CI check) | n/a |
+| docs | `python scripts/check-docs.py` (links, anchors, the Portuguese twin of every document, the OpenAPI file; needs `pip install pyyaml`; also a CI check) | n/a |
 
 ## Layout
 

@@ -1,0 +1,36 @@
+name: CodeQL
+
+# Static analysis of the TypeScript and JavaScript (frontend and e2e). CodeQL has no PHP support, so the backend is covered by
+# Pint, the tests and Dependabot instead (see docs/guides/DEPLOYMENT.md, "Hardening"). This is its own workflow, so it runs
+# next to CI and does not add to its time. The weekly run catches new rules on code that did not change.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "31 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: codeql (javascript-typescript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript

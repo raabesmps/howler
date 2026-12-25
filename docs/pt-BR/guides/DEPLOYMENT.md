@@ -178,6 +178,19 @@ crontab -e   # como deploy
 
 Ele guarda 7 dumps diários em `/opt/howler/backups`. Para restaurar: `gunzip -c backups/howler-<data>.sql.gz | docker compose -f docker-compose.prod.yml exec -T db psql -U howler howler`.
 
+**Exercício de restore.** Backup que ninguém restaurou é esperança. `scripts/restore-drill.sh [howlers]` (rode onde o Docker roda, dentro do WSL no Windows) faz o caminho inteiro em contêineres descartáveis, sem ligação com o banco de desenvolvimento nem com a produção: monta um banco com as migrações e howlers falsos, faz o dump com o comando do `backup.sh`, restaura o dump num PostgreSQL vazio com o comando acima e confere o resultado sem escrever: a mesma contagem de linhas em cada tabela, toda migração `Ran` e nenhuma pendente, `howler:stats` e a busca por hash de token funcionando. Falha (saída 1) se qualquer coisa disso não valer.
+
+Medido em 2026-12-25 (PostgreSQL 17, 5.000 howlers falsos e 120 linhas de métricas): o dump tem 408 KB e leva 0,4 s, o restore leva 0,4 s, e as conferências passam. O script inteiro leva cerca de 1,5 minuto, quase tudo para subir os contêineres. A produção guarda bem menos que isso (howlers vivem 7 dias e são apagados ao abrir), então um restore é questão de segundos; o tempo a esperar na VM é o de achar o dump, parar o app, restaurar e subir de novo.
+
+**Restaurar um dump de produção (passo da dona).** O exercício acima prova o procedimento com dados falsos; prová-lo com um dump real se faz na VM, nunca num notebook, porque o dump tem as mensagens dos howlers não abertos:
+
+1. Na VM: `docker run -d --name restore-check --tmpfs /var/lib/postgresql/data -e POSTGRES_DB=howler -e POSTGRES_USER=howler -e POSTGRES_PASSWORD=check postgres:17-alpine`
+2. `gunzip -c /opt/howler/backups/howler-<data>.sql.gz | docker exec -i restore-check psql -U howler howler -v ON_ERROR_STOP=1 -q`, cronometrando com `time`.
+3. `docker exec restore-check psql -U howler howler -c 'select count(*) from howlers; select count(*) from migrations;'` e compare com o banco no ar do mesmo jeito.
+4. `docker rm -f restore-check`. Anote o tempo e os tamanhos na pull request ou no arquivo de status.
+
+**Sem cópia fora da VM, de propósito** ([ADR-010](../decisions/ADR-010-offsite-backup.md)). Se o disco da VM se perder, os howlers ainda não abertos se perdem (7 dias, no máximo); a aplicação volta das imagens com o banco vazio. Uma cópia num bucket guardaria mensagens lacradas num segundo lugar, sem ganho que valha isso. O ADR diz quando rever e como seria feito.
+
 ## 9. Segredos
 
 | Segredo | Onde vive | Para trocar |
@@ -194,6 +207,12 @@ Nenhum deles está no repositório, numa imagem ou num log.
 O runbook foi escrito antes do primeiro deploy e corrigido por ele. Conferido na VM de verdade: https com certificado Let's Encrypt e o redirecionamento do http; os cabeçalhos de segurança e a Content-Security-Policy, sem erros de console num navegador de verdade; o fluxo inteiro com a voz real; a abertura única; os limites por IP enxergando o endereço real do visitante; a limpeza de hora em hora no scheduler; um dump diário no cron; um redeploy automático, os dois rollbacks (no servidor e reimplantando uma tag antiga pelo workflow) e, localmente com as mesmas imagens, uma versão propositalmente quebrada voltando sozinha. O primeiro deploy achou e corrigiu três coisas: o healthcheck do app (`pgrep -x` do BusyBox), fim de linha CRLF em secrets salvos pelo PowerShell e o `cron` ausente no Ubuntu minimal.
 
 **Continua sendo da dona:** o Sentry, com a checagem de que nenhum token ou recado aparece num evento de verdade (seção 7), a conferência de memória do pool do PHP-FPM na VM (seção 7) e a decisão sobre o SSH (porta 22): restringi-la a um endereço faz o deploy do GitHub parar, veja "SSH e o deploy" na seção 7.
+
+## 11. Dependências e varredura de código
+
+- **Dependabot** (`.github/dependabot.yml`) abre, às segundas, no máximo uma pull request agrupada por ecossistema para atualizações menores e de correção (Composer em `backend/`, npm em `frontend/` e em `e2e/`, GitHub Actions) e uma pull request separada para cada versão maior, para que uma quebra de compatibilidade chegue sozinha. Limites: 3, 3, 2 e 2 abertas ao mesmo tempo. Nada se mescla sozinho: cada uma é revisada pela dona, com o resultado do CI na frente. Uma maior que quebra o build é relatada, não forçada.
+- **CodeQL** (`.github/workflows/codeql.yml`) analisa o TypeScript e o JavaScript (`frontend/` e `e2e/`) em toda pull request, na `main` e toda segunda; é um workflow próprio, então roda ao lado do CI e não soma ao tempo dele. O CodeQL não suporta PHP: o backend é coberto pelo Pint, pelos testes (incluindo o teste de privacidade do payload do Sentry) e pelo Dependabot. Os resultados ficam na aba Security do repositório, em code scanning. Ainda não é uma checagem obrigatória; inclua na proteção da branch depois de um mês mostrando que é estável.
+- **O arquivo OpenAPI** é conferido pelo `scripts/check-docs.py`, no job `docs`: YAML válido sem chaves duplicadas, um documento OpenAPI 3 com `info` e `paths`, `responses` e um `operationId` único em cada operação, e todo `$ref` local apontando para algo. Precisa do PyYAML (`pip install pyyaml`; o job do CI instala) e falha, em vez de pular, quando ele falta.
 
 ## Quando algo dá errado
 

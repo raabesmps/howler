@@ -199,5 +199,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      # Every link and heading anchor in the Markdown files must resolve, and every document must have its Portuguese twin.
+      # Every link and heading anchor in the Markdown files must resolve, every document must have its Portuguese twin, and
+      # docs/api/openapi.yaml must be valid YAML with the basic shape of an OpenAPI 3 document (PyYAML is the only dependency).
+      - run: python3 -m pip install --quiet pyyaml
       - run: python3 scripts/check-docs.py

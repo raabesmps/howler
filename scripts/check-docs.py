@@ -6,9 +6,13 @@ What it checks (it exits with 1 and lists every problem):
   2. a link to a heading (file.md#heading) points to a heading that exists;
   3. every document has its counterpart in the other language, at the mirrored path
      (docs/x/Y.md <-> docs/pt-BR/x/Y.md, README.md <-> README.pt-BR.md);
-  4. the language tab near the top of each document (within its first 15 lines) points to that counterpart.
+  4. the language tab near the top of each document (within its first 15 lines) points to that counterpart;
+  5. the two changelogs have the same bullets, section by section;
+  6. docs/api/openapi.yaml is valid YAML (no duplicate keys) with the basic shape of an OpenAPI 3 document: version, info,
+     paths, a responses block and a unique operationId on every operation, and every local $ref pointing at something real.
 
-Plain standard library, so it runs anywhere Python does and in CI without installing anything.
+Standard library only, except for PyYAML (check 6): `pip install pyyaml`. Without it the check fails loudly instead of skipping,
+because a check that silently turns itself off is how an invalid spec once got through CI.
 """
 import re
 import subprocess
@@ -101,6 +105,92 @@ def changelog_problems() -> list[str]:
     return problems
 
 
+HTTP_METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
+
+
+def openapi_problems() -> list[str]:
+    """YAML that parses, and a document that looks like OpenAPI 3. Not a full validator on purpose: no heavy dependency."""
+    path = ROOT / "docs" / "api" / "openapi.yaml"
+    if not path.exists():
+        return []
+    try:
+        import yaml
+    except ImportError:
+        return ["docs/api/openapi.yaml: PyYAML is not installed (pip install pyyaml), so the spec could not be checked"]
+
+    class StrictLoader(yaml.SafeLoader):
+        pass
+
+    def no_duplicates(loader, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = loader.construct_object(key_node, deep=deep)
+            if key in seen:
+                raise yaml.constructor.ConstructorError(None, None, f"duplicate key {key!r}", key_node.start_mark)
+            seen.add(key)
+        return yaml.SafeLoader.construct_mapping(loader, node, deep)
+
+    StrictLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, no_duplicates)
+    try:
+        doc = yaml.load(path.read_text(encoding="utf-8"), Loader=StrictLoader)  # noqa: S506 (SafeLoader subclass)
+    except yaml.YAMLError as e:
+        mark = getattr(e, "problem_mark", None)
+        where = f" (line {mark.line + 1})" if mark else ""
+        return [f"docs/api/openapi.yaml: invalid YAML{where}: {getattr(e, 'problem', None) or e}"]
+
+    out: list[str] = []
+    name = "docs/api/openapi.yaml"
+    if not isinstance(doc, dict):
+        return [f"{name}: the top level is not a mapping"]
+    if not str(doc.get("openapi", "")).startswith("3."):
+        out.append(f"{name}: 'openapi' must be a 3.x version, found {doc.get('openapi')!r}")
+    info = doc.get("info")
+    if not isinstance(info, dict) or not info.get("title") or not info.get("version"):
+        out.append(f"{name}: 'info' needs a title and a version")
+    paths = doc.get("paths")
+    if not isinstance(paths, dict) or not paths:
+        out.append(f"{name}: 'paths' is missing or empty")
+        paths = {}
+    ids: set[str] = set()
+    for route, item in paths.items():
+        if not str(route).startswith("/") or not isinstance(item, dict):
+            out.append(f"{name}: path {route!r} must start with / and be a mapping")
+            continue
+        for method, op in item.items():
+            if method not in HTTP_METHODS:
+                continue
+            label = f"{method.upper()} {route}"
+            if not isinstance(op, dict) or not isinstance(op.get("responses"), dict) or not op["responses"]:
+                out.append(f"{name}: {label} has no responses")
+                continue
+            op_id = op.get("operationId")
+            if not op_id:
+                out.append(f"{name}: {label} has no operationId")
+            elif op_id in ids:
+                out.append(f"{name}: operationId {op_id!r} is used twice")
+            else:
+                ids.add(op_id)
+
+    def walk(node, trail=""):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == "$ref" and isinstance(v, str) and v.startswith("#/"):
+                    target = doc
+                    for part in v[2:].split("/"):
+                        target = target.get(part.replace("~1", "/").replace("~0", "~")) if isinstance(target, dict) else None
+                        if target is None:
+                            out.append(f"{name}: $ref {v} points to nothing (at {trail or '/'})")
+                            break
+                else:
+                    walk(v, f"{trail}/{k}")
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{trail}/{i}")
+
+    walk(doc)
+    return out
+
+
 def main() -> int:
     problems: list[str] = []
     files = tracked_markdown()
@@ -138,12 +228,13 @@ def main() -> int:
             problems.append(f"{rel}: the language tab (first 15 lines) does not point to {other.name}")
 
     problems += changelog_problems()
+    problems += openapi_problems()
 
     if problems:
         print("\n".join(sorted(problems)))
         print(f"\n{len(problems)} problem(s) in {len(files)} Markdown files")
         return 1
-    print(f"ok: {len(files)} Markdown files, every link resolves, every document has its counterpart in the other language, the changelogs match bullet for bullet")
+    print(f"ok: {len(files)} Markdown files, every link resolves, every document has its counterpart in the other language, the changelogs match bullet for bullet, the OpenAPI spec parses and has the basic shape")
     return 0
 
 

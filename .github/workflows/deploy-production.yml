@@ -18,6 +18,11 @@ on:
         description: 'An image tag that already exists (a rollback to a known version). Empty builds the commit this runs on.'
         required: false
         default: ''
+      ssh_path:
+        description: 'How the runner reaches the VM. direct: its public address (the original way). iap: Google Identity-Aware Proxy tunnel (docs/guides/SSH-IAP.md).'
+        type: choice
+        options: [direct, iap]
+        default: direct
 
 # one deploy at a time; a second one waits for the first instead of cancelling it half way
 concurrency:
@@ -28,6 +33,7 @@ permissions:
   contents: read
   packages: write
   actions: read
+  id-token: write # only used by the iap path, to sign in to Google Cloud without a stored key
 
 jobs:
   deploy:
@@ -111,35 +117,44 @@ jobs:
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
 
+      # The iap path signs in to Google Cloud with a short-lived token that GitHub issues for this run (Workload Identity
+      # Federation): no service account key is stored anywhere. The direct path skips these two steps.
+      - name: Sign in to Google Cloud (iap path)
+        if: ${{ inputs.ssh_path == 'iap' }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Install gcloud (iap path)
+        if: ${{ inputs.ssh_path == 'iap' }}
+        uses: google-github-actions/setup-gcloud@v2
+
       - name: Set up SSH
         env:
+          SSH_PATH: ${{ inputs.ssh_path }}
           SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          # the secrets come in through the environment, never pasted into the script text.
-          # tr -d '\r': a secret pasted from Windows carries CRLF line endings, which break both the key and the host key
-          printf '%s\n' "${SSH_KEY}" | tr -d '\r' > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          # the server's host key is pinned: the deploy refuses to talk to anything else
-          printf '%s\n' "${SSH_KNOWN_HOSTS}" | tr -d '\r' > ~/.ssh/known_hosts
-          chmod 644 ~/.ssh/known_hosts
+          SSH_USER: ${{ vars.PRODUCTION_SSH_USER }}
+          SSH_HOST: ${{ vars.PRODUCTION_SSH_HOST }}
+          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+          GCP_ZONE: ${{ vars.GCP_ZONE }}
+          GCP_INSTANCE: ${{ vars.GCP_INSTANCE }}
+        # Writes the deploy key, the pinned host key and a config with one host, howler-prod, for either road.
+        # The secrets come in through the environment, never pasted into the script text.
+        run: bash deploy/ssh-config.sh
 
       - name: Deploy
         env:
-          SSH_TARGET: ${{ vars.PRODUCTION_SSH_USER }}@${{ vars.PRODUCTION_SSH_HOST }}
           TAG: ${{ steps.tag.outputs.value }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REGISTRY_USER: ${{ github.actor }}
         run: |
-          SSH="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           # the compose file and the scripts travel with the commit, so they always match the images
-          scp -i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            deploy/docker-compose.prod.yml deploy/deploy.sh deploy/rollback.sh deploy/backup.sh "$SSH_TARGET:/opt/howler/"
+          scp deploy/docker-compose.prod.yml deploy/deploy.sh deploy/rollback.sh deploy/backup.sh howler-prod:/opt/howler/
           # a dump first: a bad migration is the one thing a rollback of the images cannot undo (it is skipped on the very first deploy)
-          $SSH "$SSH_TARGET" "cd /opt/howler && chmod +x *.sh && if [ -f .current_tag ]; then ./backup.sh; else echo 'first deploy: nothing to back up'; fi"
+          ssh howler-prod "cd /opt/howler && chmod +x *.sh && if [ -f .current_tag ]; then ./backup.sh; else echo 'first deploy: nothing to back up'; fi"
           # the registry token goes in through stdin (never on the command line) and is forgotten right after the deploy
-          printf '%s\n' "${REGISTRY_TOKEN}" | $SSH "$SSH_TARGET" \
+          printf '%s\n' "${REGISTRY_TOKEN}" | ssh howler-prod \
             "docker login ghcr.io -u '${REGISTRY_USER}' --password-stdin >/dev/null && cd /opt/howler && REGISTRY='${REGISTRY}' ./deploy.sh '${TAG}'; status=\$?; docker logout ghcr.io >/dev/null; exit \$status"
 
       - name: Check the site from outside
@@ -153,20 +168,16 @@ jobs:
 
       - name: Smoke test
         id: smoke
-        env:
-          SSH_TARGET: ${{ vars.PRODUCTION_SSH_USER }}@${{ vars.PRODUCTION_SSH_HOST }}
         run: |
           # the whole life of a howler against the real site, then an expiry and the purge run on the server (deploy/smoke.sh)
-          export SMOKE_REMOTE_SHELL="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes ${SSH_TARGET} bash -s"
+          export SMOKE_REMOTE_SHELL="ssh howler-prod bash -s"
           bash deploy/smoke.sh "https://${DOMAIN}"
 
       - name: Roll back, because the smoke test failed
         if: ${{ failure() && steps.smoke.outcome == 'failure' }}
-        env:
-          SSH_TARGET: ${{ vars.PRODUCTION_SSH_USER }}@${{ vars.PRODUCTION_SSH_HOST }}
         run: |
           echo "the smoke test failed: putting the previous version back" >&2
-          ssh -i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "${SSH_TARGET}" "cd /opt/howler && ./rollback.sh"
+          ssh howler-prod "cd /opt/howler && ./rollback.sh"
 
       - name: Summary
         if: always()
@@ -175,5 +186,6 @@ jobs:
             echo "### Production"
             echo "- Site: https://${DOMAIN}"
             echo "- Version: \`${{ steps.tag.outputs.value }}\`"
+            echo "- Reached the VM by: ${{ inputs.ssh_path }}"
             echo "- Run by: @${{ github.actor }}"
           } >> "$GITHUB_STEP_SUMMARY"

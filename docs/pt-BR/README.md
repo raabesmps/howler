@@ -10,6 +10,7 @@ Tudo aqui está em inglês, e cada documento tem o seu gêmeo em português no m
 |-----------|-----------|
 | [DEVELOPMENT.md](guides/DEVELOPMENT.md) | Rodar o banco, a API e o site na sua máquina; as variáveis de configuração; quando algo dá errado |
 | [TESTING.md](guides/TESTING.md) | A estratégia de testes: as camadas, como rodá-las, a lista de acessibilidade, desempenho, notas de cobertura |
+| [SSH-IAP.md](guides/SSH-IAP.md) | A checklist da dona para chegar na VM pelo túnel IAP do Google e fechar a porta 22 para o mundo |
 | [DEPLOYMENT.md](guides/DEPLOYMENT.md) | O runbook: criar e preparar a VM, conectar o GitHub, fazer deploy, voltar atrás, monitoramento, backups, segredos |
 
 ## Decisões: por que é do jeito que é
@@ -25,6 +26,7 @@ Tudo aqui está em inglês, e cada documento tem o seu gêmeo em português no m
 | [ADR-007](decisions/ADR-007-aggregate-metrics.md) | Métricas agregadas, sem rastrear ninguém |
 | [ADR-008](decisions/ADR-008-voice-budget.md) | O teto diário de voz conta tentativas e as reserva antes |
 | [ADR-009](decisions/ADR-009-idempotent-create.md) | Criação idempotente, e o que ela faz com o "só o hash é guardado" |
+| [ADR-011](decisions/ADR-011-ssh-over-iap.md) | SSH para a VM pelo túnel IAP do Google |
 | [ADR-010](decisions/ADR-010-offsite-backup.md) | Sem cópia do backup fora da VM (por enquanto) |
 
 Uma decisão nova é um ADR curto (contexto, decisão, alternativas, consequências) numerado em ordem.

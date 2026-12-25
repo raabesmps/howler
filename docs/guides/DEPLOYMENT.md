@@ -106,6 +106,7 @@ In the repository, **Settings → Secrets and variables → Actions**:
 | Variable | `PRODUCTION_SSH_USER` | `deploy` |
 | Variable | `PRODUCTION_DOMAIN` | `howler.example.com` |
 | Environment | `production` | with you as the required reviewer and `main` as the only allowed branch (below) |
+| Variables (only for `ssh_path` = `iap`) | `GCP_PROJECT`, `GCP_ZONE`, `GCP_INSTANCE`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `GCP_WORKLOAD_IDENTITY_PROVIDER` | what [SSH-IAP.md](SSH-IAP.md) step 7 lists |
 | Variable (optional) | `SENTRY_FRONTEND_DSN` | the page's Sentry DSN (section 7) |
 | Variable (optional) | `PRODUCTION_GTM_ID` | the Google Tag Manager container id (`GTM-...`), loaded on the write screen only ([ADR-006](../decisions/ADR-006-analytics.md)) |
 
@@ -149,7 +150,7 @@ docker compose -f docker-compose.prod.yml exec app sh -c 'ps -o rss= -C php-fpm 
 ```
 Rule: with the pool busy, "available" memory stays above about 150 MB and swap is not growing. If a worker averages more than about 55 MB or the machine swaps under normal use, lower `pm.max_children` to 6 (a creation holds a worker while the voice is made, so fewer workers means a queue sooner, not an error). Raise it only with more RAM (about 20 for 4 GB).
 
-**SSH and the deploy.** The deploy workflow connects to the VM over SSH from GitHub's runners, whose addresses change and are not a short fixed list. Restricting port 22 to the owner's address therefore **stops the deploy**: do not do it with the deploy as it is. Until that is solved, port 22 stays open with keys only, no password and no root login (section 2), and unattended security updates on. The way to close it without losing the workflow is Google's Identity-Aware Proxy: port 22 allowed only from the owner's address and from Google's IAP range (`35.235.240.0/20`), the workflow signing in to Google Cloud with Workload Identity Federation (no key stored) and using `gcloud compute ssh --tunnel-through-iap`. That changes the deploy path, so it needs the owner's decision and its own pull request and test deploy; it is not done.
+**SSH and the deploy.** The deploy workflow connects to the VM over SSH from GitHub's runners, whose addresses change and are not a short fixed list. Restricting port 22 to the owner's address therefore **stops the deploy**: do not do it with the deploy as it is. Until that is solved, port 22 stays open with keys only, no password and no root login (section 2), and unattended security updates on. The way to close it without losing the workflow is Google's Identity-Aware Proxy: port 22 allowed only from the owner's address and from Google's IAP range (`35.235.240.0/20`), the workflow signing in to Google Cloud with Workload Identity Federation (no key stored) and using `gcloud compute ssh --tunnel-through-iap`. That is now the plan ([ADR-011](../decisions/ADR-011-ssh-over-iap.md)): the workflows have an `ssh_path` input (`direct` by default, `iap`), a read-only `SSH check` workflow proves the tunnel, and the owner's checklist for Google Cloud and GitHub, with the tests and the way back, is [SSH-IAP.md](SSH-IAP.md). Port 22 is closed to the world only after a test deploy by IAP has passed, and only with the owner's go.
 
 **Logs.** `cd /opt/howler && docker compose -f docker-compose.prod.yml logs --tail 100 app` (or `web`, `scheduler`, `db`). Laravel logs go to the container's stderr. Docker keeps up to 30 MB per container (section 2).
 
@@ -206,7 +207,7 @@ None of them is in the repository, in an image or in a log.
 
 The runbook was written before the first deploy and corrected by it. Checked on the real VM: https with a Let's Encrypt certificate and the redirect from http; the security headers and the Content-Security-Policy, with no console errors in a real browser; the whole flow with the real voice; one-time opening; the per-IP limits seeing the visitor's real address; the hourly purge on the scheduler; a daily dump in cron; an automatic redeploy, both rollbacks (on the server, and by deploying an older tag from the workflow) and, locally on the same images, a deliberately broken version rolling back by itself. The first deploy found and fixed three things: the app healthcheck (BusyBox `pgrep -x`), CRLF line endings in secrets saved from PowerShell, and `cron` missing on Ubuntu minimal.
 
-**Still the owner's:** Sentry, with the check that no token or message appears in a real event (section 7), the memory check of the PHP-FPM pool on the VM (section 7), and the decision on SSH (port 22): restricting it to one address stops the GitHub deploy, see "SSH and the deploy" in section 7.
+**Still the owner's:** Sentry, with the check that no token or message appears in a real event (section 7), the memory check of the PHP-FPM pool on the VM (section 7), and closing SSH (port 22) through the IAP tunnel, step by step in [SSH-IAP.md](SSH-IAP.md): restricting it to one address would stop the GitHub deploy, see "SSH and the deploy" in section 7.
 
 ## 11. Dependencies and code scanning
 

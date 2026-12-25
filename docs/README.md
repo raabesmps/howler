@@ -10,6 +10,7 @@ Everything here is in English, and each document has its Portuguese twin at the 
 |----------|-----|
 | [DEVELOPMENT.md](guides/DEVELOPMENT.md) | Running the database, the API and the site on your machine; the configuration variables; when something goes wrong |
 | [TESTING.md](guides/TESTING.md) | The test strategy: the layers, how to run them, the accessibility checklist, performance, coverage notes |
+| [SSH-IAP.md](guides/SSH-IAP.md) | The owner's checklist to reach the VM through Google's IAP tunnel and close port 22 to the world |
 | [DEPLOYMENT.md](guides/DEPLOYMENT.md) | The runbook: creating and preparing the VM, connecting GitHub, deploying, rolling back, monitoring, backups, secrets |
 
 ## Decisions: why it is the way it is
@@ -25,6 +26,7 @@ Everything here is in English, and each document has its Portuguese twin at the 
 | [ADR-007](decisions/ADR-007-aggregate-metrics.md) | Aggregate metrics, without tracking anyone |
 | [ADR-008](decisions/ADR-008-voice-budget.md) | The daily voice ceiling counts attempts and reserves them first |
 | [ADR-009](decisions/ADR-009-idempotent-create.md) | Idempotent creation, and what it does to "only the hash is kept" |
+| [ADR-011](decisions/ADR-011-ssh-over-iap.md) | SSH to the VM through Google's IAP tunnel |
 | [ADR-010](decisions/ADR-010-offsite-backup.md) | No copy of the backup outside the VM (for now) |
 
 A new decision is a short ADR (context, decision, alternatives, consequences) numbered in order.

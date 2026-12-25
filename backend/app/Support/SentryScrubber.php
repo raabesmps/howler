@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Sentry\Event;
 use Sentry\EventHint;
+use Sentry\Stacktrace;
 
 /**
  * What may leave this server in an error report.
@@ -51,9 +52,23 @@ class SentryScrubber
         }
         foreach ($event->getExceptions() as $exception) {
             $exception->setValue(self::text($exception->getValue()));
+            self::dropArguments($exception->getStacktrace());
         }
+        self::dropArguments($event->getStacktrace());
 
         return $event;
+    }
+
+    /**
+     * The SDK copies the arguments of every call in the stack trace into the frames ("vars"), and an exception raised inside
+     * OpenHowler gets the token as an argument and one raised inside CreateHowler gets the message. The trace is useful without
+     * them: the file, the line and the function find the bug. (php.prod.ini also turns zend.exception_ignore_args on.)
+     */
+    private static function dropArguments(?Stacktrace $trace): void
+    {
+        foreach ($trace?->getFrames() ?? [] as $frame) {
+            $frame->setVars([]);
+        }
     }
 
     /** A request URL: the host and path stay, the token, the query string and the fragment go. */

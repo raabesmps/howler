@@ -33,7 +33,7 @@ Crie a VM no console do Google Cloud (ou com o `gcloud`) com estas propriedades:
 
 - Debian 12 ou Ubuntu 24.04 LTS (qualquer versão que tenha os pacotes do próprio Docker; versões muito novas podem não ter).
 - Um **IP externo estático** (para o registro de DNS nunca precisar mudar).
-- Regras de firewall: permitir TCP 80, TCP e UDP 443 de qualquer lugar, e TCP 22 só do seu próprio endereço, se der.
+- Regras de firewall: permitir TCP 80, TCP e UDP 443 de qualquer lugar. A TCP 22 é a questão em aberto: veja "SSH e o deploy" na seção 7 antes de restringi-la.
 
 **Atalho:** o `deploy/server-setup.sh` faz tudo da lista abaixo, menos o firewall e as configurações de SSH: `sudo bash server-setup.sh "<a parte pública da chave de deploy>"` (copie o arquivo para a VM antes; leia-o antes de rodar, ele é curto). Para fazer à mão, como root ou com sudo:
 
@@ -136,10 +136,20 @@ Se uma migração não consegue seguir isso, diga no pull request dela e planeje
 ## 7. Monitoramento, logs, alertas
 
 **Sentry** (opcional, a conta é da dona; leia o ADR-005 antes: tokens e recados nunca podem chegar a ele).
-1. Crie dois projetos no Sentry: um para PHP/Laravel e um para Vue.
-2. Ponha o DSN do Laravel em `/opt/howler/.env` como `SENTRY_LARAVEL_DSN`, e o DSN do Vue na variável do repositório `SENTRY_FRONTEND_DSN`. Faça o deploy de novo.
-3. Envie um evento de teste: no servidor `docker compose -f docker-compose.prod.yml exec app php artisan sentry:test`, e lance um erro na página (console do navegador no site: `setTimeout(() => { throw new Error('sentry test') })`).
-4. **Abra os dois eventos no Sentry e confirme que não há token, recado, IP nem cookies.** O filtro é testado, e esta é a checagem com o serviço de verdade.
+1. Crie dois projetos no Sentry: um para PHP/Laravel e um para Vue. Em **cada** um: Settings, Security & Privacy, ligue "Prevent Storing of IP Addresses" (o app não envia endereço, e isso faz o Sentry também não deduzir um pela conexão).
+2. **Só depois que a versão que limpa os argumentos da pilha estiver no ar** (v1.1: antes dela, um erro lançado enquanto uma chamada segurava um token ou um recado o enviaria no traço): ponha o DSN do Laravel em `/opt/howler/.env` como `SENTRY_LARAVEL_DSN`, e o DSN do Vue na variável do repositório `SENTRY_FRONTEND_DSN`. Faça o deploy de novo (o DSN da página vai embutido nela).
+3. Envie os eventos de teste: no servidor `docker compose -f docker-compose.prod.yml exec app php artisan howler:sentry-test`, e lance um erro na página (console do navegador no site: `setTimeout(() => { throw new Error('sentry test') })`). Use o `howler:sentry-test`, não o `sentry:test`: o comando do próprio Sentry monta um cliente novo de propósito, sem as opções e o filtro deste aplicativo, então só prova que o DSN funciona.
+4. **Abra os dois eventos no Sentry.** O do servidor deve mostrar `[token]` onde o comando pôs um token falso, nenhum `vars` em nenhum frame, nenhum usuário, nenhum IP, nenhum cookie. O da página não pode ter endereço com `#/h/...`, nem usuário, nem breadcrumbs. Ler o token falso (`FakeTokenForSentryTest`) em qualquer lugar significa que o filtro não está funcionando: desligue o Sentry (esvazie o DSN) e conserte antes de usar. O `SentryWirePayloadTest` faz a mesma checagem na CI, sobre o payload serializado de verdade; esta é a checagem com o serviço real.
+
+**Memória e o pool do PHP-FPM (a VM de 1 GB).** O pool é `pm.max_children = 8` (`docker/php-fpm.prod.conf`). A conta na e2-micro com o swap de 2 GB: sistema e Docker uns 250 MB, PostgreSQL uns 150 MB, Caddy uns 40 MB e o scheduler uns 60 MB deixam cerca de 500 MB para o PHP-FPM; um worker usa de 30 a 60 MB, então o pool cheio ocupa de 240 a 480 MB, e com `pm = dynamic` dois workers bastam enquanto está calmo. São estimativas pelo tamanho das peças, não uma medição na VM: **confira lá** e baixe o pool se não se confirmarem.
+```
+free -m                                                                    # o que importa é a coluna "available"
+docker stats --no-stream                                                   # memória por contêiner
+docker compose -f docker-compose.prod.yml exec app sh -c 'ps -o rss= -C php-fpm | sort -n'   # KB por worker
+```
+Regra: com o pool ocupado, a memória "available" fica acima de uns 150 MB e o swap não está crescendo. Se um worker passa de uns 55 MB em média ou a máquina usa swap no uso normal, baixe `pm.max_children` para 6 (uma criação segura um worker enquanto a voz é feita, então menos workers significa fila mais cedo, não erro). Só suba com mais RAM (uns 20 para 4 GB).
+
+**SSH e o deploy.** O workflow de deploy conecta na VM por SSH a partir dos runners do GitHub, cujos endereços mudam e não são uma lista curta e fixa. Restringir a porta 22 ao endereço da dona, portanto, **para o deploy**: não faça isso com o deploy como está. Enquanto isso não for resolvido, a porta 22 fica aberta só com chave, sem senha e sem login de root (seção 2), e com as atualizações automáticas de segurança ligadas. O caminho para fechá-la sem perder o workflow é o Identity-Aware Proxy do Google: porta 22 liberada só para o endereço da dona e para a faixa do IAP (`35.235.240.0/20`), o workflow entrando no Google Cloud com Workload Identity Federation (sem chave guardada) e usando `gcloud compute ssh --tunnel-through-iap`. Isso muda o caminho do deploy, então precisa da decisão da dona e de uma PR e um deploy de teste próprios; não foi feito.
 
 **Logs.** `cd /opt/howler && docker compose -f docker-compose.prod.yml logs --tail 100 app` (ou `web`, `scheduler`, `db`). Os logs do Laravel vão para o stderr do contêiner. O Docker guarda até 30 MB por contêiner (seção 2).
 
@@ -183,7 +193,7 @@ Nenhum deles está no repositório, numa imagem ou num log.
 
 O runbook foi escrito antes do primeiro deploy e corrigido por ele. Conferido na VM de verdade: https com certificado Let's Encrypt e o redirecionamento do http; os cabeçalhos de segurança e a Content-Security-Policy, sem erros de console num navegador de verdade; o fluxo inteiro com a voz real; a abertura única; os limites por IP enxergando o endereço real do visitante; a limpeza de hora em hora no scheduler; um dump diário no cron; um redeploy automático, os dois rollbacks (no servidor e reimplantando uma tag antiga pelo workflow) e, localmente com as mesmas imagens, uma versão propositalmente quebrada voltando sozinha. O primeiro deploy achou e corrigiu três coisas: o healthcheck do app (`pgrep -x` do BusyBox), fim de linha CRLF em secrets salvos pelo PowerShell e o `cron` ausente no Ubuntu minimal.
 
-**Continua sendo da dona:** o Sentry, com a checagem de que nenhum token ou recado aparece num evento de verdade (seção 7), e restringir o SSH (porta 22) ao endereço da dona.
+**Continua sendo da dona:** o Sentry, com a checagem de que nenhum token ou recado aparece num evento de verdade (seção 7), a conferência de memória do pool do PHP-FPM na VM (seção 7) e a decisão sobre o SSH (porta 22): restringi-la a um endereço faz o deploy do GitHub parar, veja "SSH e o deploy" na seção 7.
 
 ## Quando algo dá errado
 

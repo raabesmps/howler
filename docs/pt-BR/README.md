@@ -26,8 +26,8 @@ Tudo aqui está em inglês, e cada documento tem o seu gêmeo em português no m
 | [ADR-007](decisions/ADR-007-aggregate-metrics.md) | Métricas agregadas, sem rastrear ninguém |
 | [ADR-008](decisions/ADR-008-voice-budget.md) | O teto diário de voz conta tentativas e as reserva antes |
 | [ADR-009](decisions/ADR-009-idempotent-create.md) | Criação idempotente, e o que ela faz com o "só o hash é guardado" |
-| [ADR-011](decisions/ADR-011-ssh-over-iap.md) | SSH para a VM pelo túnel IAP do Google |
 | [ADR-010](decisions/ADR-010-offsite-backup.md) | Sem cópia do backup fora da VM (por enquanto) |
+| [ADR-011](decisions/ADR-011-ssh-over-iap.md) | SSH para a VM pelo túnel IAP do Google |
 
 Uma decisão nova é um ADR curto (contexto, decisão, alternativas, consequências) numerado em ordem.
 
@@ -44,7 +44,7 @@ Uma decisão nova é um ADR curto (contexto, decisão, alternativas, consequênc
 |-----------|---------|
 | [project/PLAN.md](project/PLAN.md) | O plano mestre: fases, checkpoints, as regras e as mudanças feitas no caminho |
 | [project/STATUS.md](project/STATUS.md) | Onde o projeto está agora, com o histórico |
-| [project/releases/v1.0.0.md](project/releases/v1.0.0.md) · [CHANGELOG.pt-BR.md](../../CHANGELOG.pt-BR.md) | As notas da versão v1.0.0 (o que ela faz bem, os limites conhecidos) e o changelog de cada versão |
+| [project/releases/v1.1.0.md](project/releases/v1.1.0.md) · [project/releases/v1.0.0.md](project/releases/v1.0.0.md) · [CHANGELOG.pt-BR.md](../../CHANGELOG.pt-BR.md) | As notas das versões v1.1.0 e v1.0.0 (o que cada uma faz bem, os limites conhecidos) e o changelog de cada versão |
 
 ## Outros
 

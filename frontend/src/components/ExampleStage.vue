@@ -110,6 +110,6 @@ onBeforeUnmount(() => {
 .burning { background: radial-gradient(340px 300px at 50% 45%, #1a0d08 0%, transparent 100%), #0c0807; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(243, 234, 216, 0.6); }
 .close, .mute { position: absolute; top: var(--space-4); z-index: 7; }
-.close { left: var(--space-4); min-height: 48px; padding: 0 14px; border-radius: var(--radius-s); border: 1px solid rgba(243, 234, 216, 0.3); background: rgba(16, 14, 12, 0.6); color: var(--paper-100); font: 600 14px/1 var(--font-ui); }
-.mute { right: var(--space-4); }
+.close { left: max(var(--space-4), calc((100vw - 520px) / 2 + var(--space-4))); min-height: 48px; padding: 0 14px; border-radius: var(--radius-s); border: 1px solid rgba(243, 234, 216, 0.3); background: rgba(16, 14, 12, 0.6); color: var(--paper-100); font: 600 14px/1 var(--font-ui); }
+.mute { right: max(var(--space-4), calc((100vw - 520px) / 2 + var(--space-4))); } /* both corners stay at the column's edges, not at the far edges of a wide window */
 </style>

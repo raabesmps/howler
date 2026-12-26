@@ -29,6 +29,18 @@ export const consent = ref<Choice | null>(read())
 /** The banner opened again from the footer link, to change a choice already made. */
 export const reopened = ref(false)
 
+/**
+ * The banner closed with its X, without choosing: nothing is measured (no consent was given) and nothing is stored as a choice.
+ * It stays closed for this visit (session storage) and asks again on the next one; the footer link opens it any time.
+ */
+const DISMISSED = 'howler.consent.dismissed'
+function readDismissed(): boolean {
+  try { return sessionStorage.getItem(DISMISSED) === '1' } catch { return false }
+}
+export const dismissed = ref(readDismissed())
+/** Whether the notice is on screen right now (the footer hides its own "Cookies" link meanwhile: it would be a second door to the same notice). */
+export const bannerShown = ref(false)
+
 const listeners = new Set<(c: Choice) => void>()
 export function onConsentChange(fn: (c: Choice) => void): () => void {
   listeners.add(fn)
@@ -46,10 +58,18 @@ export function reopenConsent(): void {
   reopened.value = true
 }
 
+/** Closes the banner without a choice (see `dismissed`). */
+export function dismiss(): void {
+  reopened.value = false
+  dismissed.value = true
+  try { sessionStorage.setItem(DISMISSED, '1') } catch { /* private mode: it asks again on the next screen load */ }
+}
+
 /** For the tests. */
 export function resetConsentForTests(): void {
   consent.value = read()
   reopened.value = false
+  dismissed.value = readDismissed()
   listeners.clear()
 }
 

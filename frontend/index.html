@@ -26,7 +26,8 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <div id="app"></div>
+    <!-- shown until the app starts (Vue replaces it): the first thing a visitor sees is the name, not a blank page -->
+    <div id="app"><div class="boot"><span class="wordmark">howler</span></div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

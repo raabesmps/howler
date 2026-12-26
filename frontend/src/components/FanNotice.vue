@@ -2,7 +2,7 @@
 /* The footer of every screen: who made it (with a link to her LinkedIn) and the fan-project notice. */
 import { t } from '../i18n'
 import { analyticsEnabled } from '../analytics'
-import { reopenConsent } from '../consent'
+import { bannerShown, reopenConsent } from '../consent'
 
 const AUTHOR = 'Raabe'
 const LINKEDIN = 'https://www.linkedin.com/in/ssampaior/'
@@ -20,7 +20,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/ssampaior/'
       </a>
     </p>
     <p class="foot">{{ t('fanNotice') }}</p>
-    <button v-if="analyticsEnabled" class="cookie-link" type="button" @click="reopenConsent">{{ t('cookies') }}</button>
+    <button v-if="analyticsEnabled && !bannerShown" class="cookie-link" type="button" @click="reopenConsent">{{ t('cookies') }}</button>
   </footer>
 </template>
 

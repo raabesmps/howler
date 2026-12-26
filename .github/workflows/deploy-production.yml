@@ -18,11 +18,6 @@ on:
         description: 'An image tag that already exists (a rollback to a known version). Empty builds the commit this runs on.'
         required: false
         default: ''
-      ssh_path:
-        description: 'How the runner reaches the VM. direct: its public address (the original way). iap: Google Identity-Aware Proxy tunnel (docs/guides/SSH-IAP.md).'
-        type: choice
-        options: [direct, iap]
-        default: direct
 
 # one deploy at a time; a second one waits for the first instead of cancelling it half way
 concurrency:
@@ -33,7 +28,7 @@ permissions:
   contents: read
   packages: write
   actions: read
-  id-token: write # only used by the iap path, to sign in to Google Cloud without a stored key
+  id-token: write # to sign in to Google Cloud without a stored key (the IAP tunnel)
 
 jobs:
   deploy:
@@ -117,29 +112,25 @@ jobs:
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
 
-      # The iap path signs in to Google Cloud with a short-lived token that GitHub issues for this run (Workload Identity
-      # Federation): no service account key is stored anywhere. The direct path skips these two steps.
-      - name: Sign in to Google Cloud (iap path)
-        if: ${{ inputs.ssh_path == 'iap' }}
+      # The VM is reached through Google's IAP tunnel (ADR-011). The run signs in to Google Cloud with a short-lived token that
+      # GitHub issues for it (Workload Identity Federation): no service account key is stored anywhere.
+      - name: Sign in to Google Cloud
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
-      - name: Install gcloud (iap path)
-        if: ${{ inputs.ssh_path == 'iap' }}
+      - name: Install gcloud
         uses: google-github-actions/setup-gcloud@v2
 
       - name: Set up SSH
         env:
-          SSH_PATH: ${{ inputs.ssh_path }}
           SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
           SSH_USER: ${{ vars.PRODUCTION_SSH_USER }}
-          SSH_HOST: ${{ vars.PRODUCTION_SSH_HOST }}
           GCP_PROJECT: ${{ vars.GCP_PROJECT }}
           GCP_ZONE: ${{ vars.GCP_ZONE }}
           GCP_INSTANCE: ${{ vars.GCP_INSTANCE }}
-        # Writes the deploy key, the pinned host key and a config with one host, howler-prod, for either road.
+        # Writes the deploy key, the pinned host key and a config with one host, howler-prod, that goes through the tunnel.
         # The secrets come in through the environment, never pasted into the script text.
         run: bash deploy/ssh-config.sh
 
@@ -186,6 +177,6 @@ jobs:
             echo "### Production"
             echo "- Site: https://${DOMAIN}"
             echo "- Version: \`${{ steps.tag.outputs.value }}\`"
-            echo "- Reached the VM by: ${{ inputs.ssh_path }}"
+            echo "- Reached the VM by: the IAP tunnel"
             echo "- Run by: @${{ github.actor }}"
           } >> "$GITHUB_STEP_SUMMARY"

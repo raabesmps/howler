@@ -33,4 +33,4 @@ Awaiting approval: no
 ## Next
 - The owner's pass through docs/guides/TESTING.md.
 - In the GTM panel: keep only the Google tag (GA4) on this site; exclude this hostname from any Google Ads tags that live in the same container.
-- v1.1 (epic #41): only the release is left (#51): changelog Unreleased to 1.1.0 in both languages, tag, GitHub release, deploy and smoke test (the owner approves), and the drafts of the case and the LinkedIn post. The Dependabot batch (#61 to #68) waits for a review together; TypeScript 7 (#67) breaks the build and waits.
+- v1.1 (epic #41): the first-visit UX (#70: a first screen that explains the product, nothing scrolling for no reason, readable small text, a cookie notice that can be closed; pull request in review, then a test of the first screen with one person who has never seen Howler), then the release (#51): changelog Unreleased to 1.1.0 in both languages, tag, GitHub release, deploy and smoke test (the owner approves), and the drafts of the case and the LinkedIn post, with the metrics that close around 2026-12-28. The Dependabot batch (#61 to #68) waits for a review together; TypeScript 7 (#67) breaks the build and waits.

@@ -35,7 +35,7 @@ const COPY = {
 </template>
 
 <style scoped>
-.end { min-height: 100dvh; padding: var(--space-5) var(--gutter) var(--space-4); display: flex; flex-direction: column; }
+.end { min-height: var(--page-h, 100dvh); padding: var(--space-5) var(--gutter) var(--space-4); display: flex; flex-direction: column; }
 .title:focus { outline: none; }
 .title { font: 600 22px/1.2 var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; text-align: center; }
 .title.burned { color: var(--accent); }

@@ -9,7 +9,10 @@ export type Lang = 'en' | 'pt'
 
 const en = {
   // the write screen
-  tagline: 'Link works once. Expires in 7 days.',
+  // what the product is, in one breath: the first thing on the first screen (#70)
+  pitch: "Write it. We scream it. It burns after it's heard.",
+  replyNote: "This makes a new link to send back. The reply won't go back on its own.",
+  tagline: 'The link works once. It expires in 7 days.',
   to: 'To',
   toPlaceholder: 'anyone (optional)',
   toLabel: 'Recipient name, optional',
@@ -23,7 +26,10 @@ const en = {
   // the share screen
   yourLink: 'Your one-time link',
   sealed: 'Sealed. It works once.',
+  sealedExpires: 'It expires in 7 days.',
   sealedHint: 'Opening it yourself will burn it.',
+  whatsapp: 'WhatsApp',
+  sharedOnWhatsapp: 'Send on WhatsApp (opens in a new tab)',
   share: 'Share',
   copyLink: 'Copy link',
   copied: 'Copied',
@@ -32,6 +38,7 @@ const en = {
   shareText: 'Someone sent you something.',
   // the open screen
   opening: 'Opening...',
+  loadingScreen: 'Loading...',
   couldNotCheck: "Couldn't check this howler.",
   tryAgain: 'Try again',
   someoneSent: 'Someone sent you something',
@@ -94,6 +101,8 @@ const en = {
   cookieLocal: 'Your theme, language, sound and this choice, in your browser only. They are needed for the site to work and are never sent.',
   cookieBasisLabel: 'Legal basis',
   cookieBasis: 'Your consent (LGPD, art. 7, I), which you can withdraw at any time.',
+  cookieShort: 'Optional Google Analytics cookies to count visits, only with your OK. Your message and your link are never sent.',
+  cookieClose: 'Close without choosing',
   cookieRefuse: 'Refuse',
   cookieAccept: 'Accept',
   authorOnLinkedIn: '{name} on LinkedIn (opens in a new tab)',
@@ -116,6 +125,8 @@ const en = {
 } as const
 
 const pt: Record<keyof typeof en, string> = {
+  pitch: 'Escreve. A gente grita. Queima depois de ouvir.',
+  replyNote: 'Isso gera um link novo para você enviar de volta. A resposta não volta sozinha.',
   tagline: 'O link funciona uma vez. Expira em 7 dias.',
   to: 'Para',
   toPlaceholder: 'alguém (opcional)',
@@ -129,7 +140,10 @@ const pt: Record<keyof typeof en, string> = {
   sealingWait: 'Preparando o grito. Leva alguns segundos.',
   yourLink: 'Seu link de uso único',
   sealed: 'Selado. Funciona uma vez.',
+  sealedExpires: 'Expira em 7 dias.',
   sealedHint: 'Se você mesmo abrir, ele queima.',
+  whatsapp: 'WhatsApp',
+  sharedOnWhatsapp: 'Enviar pelo WhatsApp (abre em outra aba)',
   share: 'Compartilhar',
   copyLink: 'Copiar link',
   copied: 'Copiado',
@@ -137,6 +151,7 @@ const pt: Record<keyof typeof en, string> = {
   for: 'Para',
   shareText: 'Alguém te enviou uma coisa.',
   opening: 'Abrindo...',
+  loadingScreen: 'Carregando...',
   couldNotCheck: 'Não deu para verificar este howler.',
   tryAgain: 'Tentar de novo',
   someoneSent: 'Alguém te enviou uma coisa',
@@ -195,6 +210,8 @@ const pt: Record<keyof typeof en, string> = {
   cookieLocal: 'O seu tema, idioma, som e esta escolha, só no seu navegador. São necessários para o site funcionar e nunca são enviados.',
   cookieBasisLabel: 'Base legal',
   cookieBasis: 'O seu consentimento (LGPD, art. 7º, I), que você pode retirar a qualquer momento.',
+  cookieShort: 'Cookies opcionais do Google Analytics para contar visitas, só com o seu OK. O seu recado e o seu link nunca são enviados.',
+  cookieClose: 'Fechar sem escolher',
   cookieRefuse: 'Recusar',
   cookieAccept: 'Aceitar',
   authorOnLinkedIn: '{name} no LinkedIn (abre em outra aba)',

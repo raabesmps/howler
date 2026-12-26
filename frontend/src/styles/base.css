@@ -1,5 +1,9 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
-html, body { background: var(--bg); }
+html { background: var(--bg); }
+body { min-height: 100dvh; background: var(--bg); }
+/* the cookie notice publishes its height here while it shows (CookieBanner.vue): the page leaves that room instead of sitting under it */
+body { padding-bottom: var(--cookie-h, 0px); }
+:root { --page-h: calc(100dvh - var(--cookie-h, 0px)); } /* the height a screen has: the window, minus the cookie notice while it shows */
 body {
   color: var(--text);
   font: 400 17px/1.5 var(--font-ui);
@@ -7,7 +11,13 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
-#app { min-height: 100dvh; max-width: 520px; margin: 0 auto; position: relative; overflow-x: hidden; }
+#app { min-height: var(--page-h, 100dvh); max-width: 520px; margin: 0 auto; position: relative; overflow-x: hidden; }
+
+/* A wide screen keeps the narrow column (it is a note you hold) but the room around it is part of the design: a glow rising from below and the column edged like a page, so nothing floats alone in the dark. */
+@media (min-width: 900px) {
+  body { background: radial-gradient(60vw 55vh at 50% 108%, var(--glow) 0%, transparent 100%), var(--bg); }
+  #app { border-inline: 1px solid var(--line); box-shadow: 0 0 90px -30px var(--shade); }
+}
 
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -22,7 +32,10 @@ button { cursor: pointer; }
   background: var(--ember-500); color: var(--ink-900);
   font: 600 17px/1 var(--font-ui); box-shadow: var(--shadow-hard);
 }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.btn:disabled { cursor: not-allowed; box-shadow: none; }
+/* not ready yet: an empty slot with a readable label (5:1), not a faded button that looks broken */
+.btn:disabled:not([aria-busy='true']) { background: transparent; border: 2px dashed var(--muted); color: var(--muted); }
+.btn:disabled[aria-busy='true'] { cursor: progress; opacity: 0.75; }
 .btn.ghost { background: transparent; color: var(--text); border-color: var(--line); box-shadow: none; }
 
 .link { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 15px; padding: var(--space-3); min-height: 44px; }
@@ -32,7 +45,12 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--flare-400); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.fade-enter-active, .fade-leave-active { transition: opacity 500ms var(--ease-out); }
+.boot { min-height: 100dvh; display: grid; place-items: center; animation: boot-in 400ms var(--ease-out) both; }
+.boot .wordmark { font-size: 34px; }
+@keyframes boot-in { from { opacity: 0; } }
+
+/* a screen change is quick and never goes through an empty page: a short cross-fade, and the thin bar below if the next screen is slow to arrive */
+.fade-enter-active, .fade-leave-active { transition: opacity 160ms var(--ease-out); }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {

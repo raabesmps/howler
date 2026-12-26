@@ -97,7 +97,7 @@ async function copy(): Promise<void> {
 .act:hover { border-color: var(--muted); }
 .act:active { transform: scale(0.97); }
 .act.primary { background: var(--ember-500); border-color: var(--ember-500); color: var(--ink-900); box-shadow: 0 6px 18px -6px rgba(255, 91, 31, 0.6); }
-.act.primary:hover { background: #ff6d36; }
+.act.primary:not(.done):hover { background: #ff6d36; } /* not on "Copied": green text on the hovered ember was 1.5:1 while the pointer stayed on the button */
 .act.done { border-color: var(--ok); color: var(--ok); background: rgba(123, 211, 137, 0.1); box-shadow: none; }
 .link { align-self: center; margin-top: var(--space-2); }
 </style>

@@ -1,18 +1,12 @@
 name: SSH check
 
-# Proves that the runner can reach the production VM, by the road you pick, without changing anything: it logs in, prints who it
-# is and which address the VM saw, and that is all. Use it to try the iap road (docs/guides/SSH-IAP.md) before a deploy uses it,
-# and again after the firewall is closed. Like the deploy, it waits for the approval of the "production" environment and only
+# Proves that the runner can reach the production VM through the IAP tunnel, without changing anything: it logs in, prints who it
+# is and which address the VM saw, and that is all (docs/guides/SSH-IAP.md). Run it after any change to the tunnel, the federation
+# or the firewall. Like the deploy, it waits for the approval of the "production" environment and only
 # runs from main.
 
 on:
   workflow_dispatch:
-    inputs:
-      ssh_path:
-        description: 'direct: the VM public address. iap: Google Identity-Aware Proxy tunnel.'
-        type: choice
-        options: [direct, iap]
-        default: iap
 
 concurrency:
   group: deploy-production # never at the same time as a deploy
@@ -20,11 +14,11 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write # only used by the iap road
+  id-token: write # to sign in to Google Cloud without a stored key
 
 jobs:
   check:
-    name: ssh check (${{ inputs.ssh_path }})
+    name: ssh check
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -32,38 +26,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Sign in to Google Cloud (iap)
-        if: ${{ inputs.ssh_path == 'iap' }}
+      - name: Sign in to Google Cloud
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
-      - name: Install gcloud (iap)
-        if: ${{ inputs.ssh_path == 'iap' }}
+      - name: Install gcloud
         uses: google-github-actions/setup-gcloud@v2
 
       - name: Set up SSH
         env:
-          SSH_PATH: ${{ inputs.ssh_path }}
           SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
           SSH_USER: ${{ vars.PRODUCTION_SSH_USER }}
-          SSH_HOST: ${{ vars.PRODUCTION_SSH_HOST }}
           GCP_PROJECT: ${{ vars.GCP_PROJECT }}
           GCP_ZONE: ${{ vars.GCP_ZONE }}
           GCP_INSTANCE: ${{ vars.GCP_INSTANCE }}
         run: bash deploy/ssh-config.sh
 
       - name: Log in and look (changes nothing)
-        env:
-          SSH_PATH: ${{ inputs.ssh_path }}
         run: |
           out="$(ssh howler-prod 'echo "who=$(whoami) host=$(hostname)"; echo "seen_from=${SSH_CONNECTION%% *}"; docker --version; cat /opt/howler/.current_tag 2>/dev/null | sed "s/^/running_tag=/"')"
           echo "$out"
           seen="$(printf '%s\n' "$out" | sed -n 's/^seen_from=//p')"
-          # with the iap road the VM must see Google's range, or the road was not the tunnel
-          if [ "${SSH_PATH}" = "iap" ]; then
-            python3 -c "import ipaddress,sys; sys.exit(0 if ipaddress.ip_address(sys.argv[1]) in ipaddress.ip_network('35.235.240.0/20') else 1)" "$seen" \
-              || { echo "the VM saw ${seen}, which is not Google's IAP range: this was not the tunnel" >&2; exit 1; }
-            echo "the VM saw ${seen}: the connection came through the IAP tunnel"
-          fi
+          # the VM must see Google's range, or the road was not the tunnel
+          python3 -c "import ipaddress,sys; sys.exit(0 if ipaddress.ip_address(sys.argv[1]) in ipaddress.ip_network('35.235.240.0/20') else 1)" "$seen" \
+            || { echo "the VM saw ${seen}, which is not Google's IAP range: this was not the tunnel" >&2; exit 1; }
+          echo "the VM saw ${seen}: the connection came through the IAP tunnel"

@@ -58,6 +58,10 @@ Automated checks find roughly a third of real problems: contrast, names, roles, 
 - when the burn ended, keyboard focus was lost: it now lands on the outcome heading so a screen reader announces it;
 - small touch targets: text buttons are now at least 44 px tall.
 
+**The first-visit layout and contrast (`e2e/tests/first-visit.spec.ts`, issue #70).** Automated: the first screen has the pitch before the paper and the rule under the buttons, in both languages; "Hear an example" is a real outlined button below "Seal it"; the write screen, the sealed screen, the closed envelope and the end screen **do not scroll** (neither the page nor the envelope's own scroll area) at 390x844 and 1280x800, in both themes, with a full 140-character note, and in Portuguese (the longest texts); the loud-sound warning is 17 px or larger, directly under "Tap the seal." and in view; the sealed screen says it expires in 7 days and offers WhatsApp only where there is no share sheet; and the contrast of placeholders, the disabled "Seal it", the rule, "Loud sound." and "Copied" is at least 4.5:1 in both themes (computed from the painted colours, alpha included: axe does not look at placeholders). The contrast check found "Copied" turning into green text on the hovered orange button (1.5:1) as long as the pointer stayed on it. What the cookie notice must do (a close button that is not a choice, the short text first) is covered by unit tests (`CookieBanner.test.ts`); the screen-change bar by `router.test.ts`.
+
+What this cannot prove: how the screen fits a real phone with its browser bars in and out (`dvh` is what the layout uses, and the emulator does not move the bars), and how the cookie notice looks with the real build, which has analytics on (the end-to-end build has none, so the notice itself is checked by unit tests and by hand).
+
 Manual checklist to run on a phone before a release (not automatable):
 
 - [ ] With a screen reader (TalkBack or VoiceOver): write and seal; open a link; the scream is announced as text; the outcome is announced at the end.
@@ -65,6 +69,9 @@ Manual checklist to run on a phone before a release (not automatable):
 - [ ] With "reduce motion" on at the system level: no shaking and no fire.
 - [ ] Mute before opening: nothing is heard, including the rumble and the paper tear.
 - [ ] Landscape orientation still works.
+- [ ] On a physical phone, first visit with no choice made on cookies: the write screen shows the pitch, the note, the buttons and the cookie notice together, covering nothing, and the X closes the notice without choosing.
+- [ ] On a physical phone, the write screen and the sealed screen do not scroll with the browser bars showing.
+- [ ] Show the first screen to one person who has never seen Howler, without explaining: do they say what it does? (The 5-second test of the issue.)
 - [ ] On a physical iPhone (Safari): the first tap on the seal starts the rumble and the voice (audio unlock), muting before opening keeps it silent, and the share button opens the share sheet.
 
 ## Performance

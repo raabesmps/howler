@@ -33,4 +33,4 @@ Aguardando aprovação: não
 ## A seguir
 - A passada da dona por docs/guides/TESTING.md.
 - No painel do GTM: manter só a tag do Google (GA4) neste site; excluir este hostname das tags do Google Ads que estiverem no mesmo container.
-- v1.1 (épico #41): falta só a versão (#51): changelog de Não lançado para 1.1.0 nos dois idiomas, tag, release no GitHub, deploy e smoke test (a dona aprova), e os rascunhos do case e do post do LinkedIn. O lote do Dependabot (#61 a #68) espera uma revisão em conjunto; o TypeScript 7 (#67) quebra o build e espera.
+- v1.1 (épico #41): a UX da primeira visita (#70: uma primeira tela que explica o produto, nada rolando à toa, textos pequenos legíveis, um aviso de cookies que pode ser fechado; pull request em revisão, depois um teste da primeira tela com uma pessoa que nunca viu o Howler), e depois a versão (#51): changelog de Não lançado para 1.1.0 nos dois idiomas, tag, release no GitHub, deploy e smoke test (a dona aprova), e os rascunhos do case e do post do LinkedIn, com as métricas que fecham por volta de 2026-12-28. O lote do Dependabot (#61 a #68) espera uma revisão em conjunto; o TypeScript 7 (#67) quebra o build e espera.

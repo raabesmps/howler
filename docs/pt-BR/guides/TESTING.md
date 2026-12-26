@@ -58,6 +58,10 @@ As checagens automáticas acham mais ou menos um terço dos problemas reais: con
 - quando a queima terminava, o foco do teclado se perdia: agora ele vai para o título do resultado, para o leitor de tela anunciar;
 - alvos de toque pequenos: os botões de texto agora têm pelo menos 44 px de altura.
 
+**O layout e o contraste da primeira visita (`e2e/tests/first-visit.spec.ts`, issue #70).** Automatizado: a primeira tela tem a frase de proposta antes do papel e a regra embaixo dos botões, nos dois idiomas; "Ouvir um exemplo" é um botão de verdade, com contorno, abaixo de "Selar"; a tela de escrever, a de selado, o envelope fechado e a tela final **não rolam** (nem a página nem a área de rolagem própria do envelope) em 390x844 e 1280x800, nos dois temas, com um recado cheio de 140 caracteres, e em português (os textos mais longos); o aviso de som alto tem 17 px ou mais, fica logo abaixo de "Toque no selo." e à vista; a tela de selado diz que expira em 7 dias e oferece o WhatsApp só onde não há folha de compartilhamento; e o contraste dos placeholders, do "Selar" desabilitado, da regra, de "Som alto." e de "Copiado" é de pelo menos 4,5:1 nos dois temas (calculado a partir das cores pintadas, com o alfa: o axe não olha placeholders). A checagem de contraste achou "Copiado" virando texto verde sobre o botão laranja com o mouse em cima (1,5:1) enquanto o ponteiro ficasse nele. O que o aviso de cookies precisa fazer (um botão de fechar que não é uma escolha, o texto curto primeiro) está nos testes unitários (`CookieBanner.test.ts`); a barra de troca de tela, no `router.test.ts`.
+
+O que isto não prova: como a tela se encaixa num celular de verdade com as barras do navegador entrando e saindo (o layout usa `dvh`, e o emulador não move as barras), e como o aviso de cookies aparece no build de verdade, que tem analytics ligado (o build dos testes ponta a ponta não tem, então o aviso em si é conferido por testes unitários e à mão).
+
 Lista manual para rodar num celular antes de uma versão (não dá para automatizar):
 
 - [ ] Com um leitor de tela (TalkBack ou VoiceOver): escrever e selar; abrir um link; o grito é anunciado como texto; o resultado é anunciado no fim.
@@ -65,6 +69,9 @@ Lista manual para rodar num celular antes de uma versão (não dá para automati
 - [ ] Com "reduzir movimento" ligado no sistema: sem tremor e sem fogo.
 - [ ] Mudo antes de abrir: nada é ouvido, inclusive o ronco e o papel rasgando.
 - [ ] A orientação paisagem continua funcionando.
+- [ ] Num celular de verdade, primeira visita sem escolha nos cookies: a tela de escrever mostra a frase, o papel, os botões e o aviso de cookies juntos, sem cobrir nada, e o X fecha o aviso sem escolher.
+- [ ] Num celular de verdade, a tela de escrever e a de selado não rolam com as barras do navegador à mostra.
+- [ ] Mostre a primeira tela a uma pessoa que nunca viu o Howler, sem explicar: ela diz o que ele faz? (O teste dos 5 segundos da issue.)
 - [ ] Num iPhone físico (Safari): o primeiro toque no selo inicia o ronco e a voz (desbloqueio do áudio), silenciar antes de abrir mantém tudo mudo, e o botão de compartilhar abre a folha de compartilhamento.
 
 ## Desempenho

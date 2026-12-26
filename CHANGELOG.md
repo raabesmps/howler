@@ -6,6 +6,10 @@ All notable changes to Howler. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.1.0] - not yet tagged
+
+Understand it, measure it, hold the load: the first visit explains itself, the product can be heard before it is sent, the numbers and the cost have a ceiling, and the engineering is proved on three browser engines. The date is set when the tag is made.
+
 ### Added
 - **SSH to the VM through Google's IAP tunnel** ([#49](https://github.com/raabesmps/howler/issues/49), [ADR-011](docs/decisions/ADR-011-ssh-over-iap.md)): the deploy workflow signs in to Google Cloud with Workload Identity Federation (no stored key, accepted only for this repository's `production` environment) and reaches port 22 through the tunnel, with the same deploy key and pinned host key as before, so the firewall can allow port 22 from Google's IAP range alone. The owner's checklist is [SSH-IAP.md](docs/guides/SSH-IAP.md).
 - **An `SSH check` workflow** ([#49](https://github.com/raabesmps/howler/issues/49)): logs in through the tunnel, changes nothing, and fails unless the VM saw Google's IAP range. It is how the tunnel is proved after any change to it, the federation or the firewall.
@@ -52,8 +56,6 @@ All notable changes to Howler. The format follows [Keep a Changelog](https://kee
 - **The closed envelope no longer runs under the words on a short screen** ([#48](https://github.com/raabesmps/howler/issues/48)). On the height of an iPhone with its browser bars the envelope was drawn over "Tap the seal.", leaving orange text on a red envelope (contrast 1.9:1, the minimum is 3:1); the WebKit run found it. The envelope now takes only the room the text leaves, and a very small screen scrolls instead of cutting off the footer.
 - **The daily voice ceiling holds under a burst** ([#46](https://github.com/raabesmps/howler/issues/46), [ADR-008](docs/decisions/ADR-008-voice-budget.md)). It used to count the voices already made and then generate, so simultaneous creations all read the same number and all paid, and a call that was charged and then failed never counted. Now every call to the provider (a retry included) reserves its share with one atomic statement before it is sent, and gives it back only when the connection was never established. At the ceiling the howler is still created without a server voice, as before. The attempts show in `howler:stats`.
 
-Next: refining the layout.
-
 ## [1.0.0] - 2026-11-24
 
 The first release: the whole product, live at <https://howler.aquifunciona.dev.br>.
@@ -83,4 +85,5 @@ The first release: the whole product, live at <https://howler.aquifunciona.dev.b
 See the [release notes](docs/project/releases/v1.0.0.md): the production VM is small, Sentry is not switched on yet, SSH is open to the internet, and only Chromium is tested.
 
 [Unreleased]: https://github.com/raabesmps/howler/compare/v1.0.0...HEAD
+[1.1.0]: https://github.com/raabesmps/howler/compare/v1.0.0...main
 [1.0.0]: https://github.com/raabesmps/howler/releases/tag/v1.0.0

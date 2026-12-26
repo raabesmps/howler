@@ -6,6 +6,10 @@ Todas as mudanças relevantes do Howler. O formato segue o [Keep a Changelog](ht
 
 ## [Não lançado]
 
+## [1.1.0] - ainda sem tag
+
+Entender, medir, aguentar: a primeira visita se explica sozinha, dá para ouvir o produto antes de enviar, os números e o custo têm teto, e a engenharia é provada em três motores de navegador. A data é definida quando a tag é criada.
+
 ### Adicionado
 - **SSH para a VM pelo túnel IAP do Google** ([#49](https://github.com/raabesmps/howler/issues/49), [ADR-011](docs/pt-BR/decisions/ADR-011-ssh-over-iap.md)): o workflow de deploy entra no Google Cloud com Workload Identity Federation (sem chave guardada, aceita só para o ambiente `production` deste repositório) e chega na porta 22 pelo túnel, com a mesma chave de deploy e a mesma chave de host fixada de antes, então o firewall pode liberar a porta 22 só para a faixa do IAP do Google. A checklist da dona é [SSH-IAP.md](docs/pt-BR/guides/SSH-IAP.md).
 - **Um workflow `SSH check`** ([#49](https://github.com/raabesmps/howler/issues/49)): entra pelo túnel, não muda nada e falha a menos que a VM tenha visto a faixa do IAP do Google. É como o túnel é provado depois de qualquer mudança nele, na federação ou no firewall.
@@ -52,8 +56,6 @@ Todas as mudanças relevantes do Howler. O formato segue o [Keep a Changelog](ht
 - **O envelope fechado não passa mais por baixo das palavras em tela baixa** ([#48](https://github.com/raabesmps/howler/issues/48)). Na altura de um iPhone com as barras do navegador, o envelope era desenhado por cima de "Toque no selo.", deixando texto laranja sobre envelope vermelho (contraste 1,9:1, o mínimo é 3:1); o teste no WebKit achou. Agora o envelope ocupa só o espaço que o texto deixa, e uma tela bem pequena rola em vez de cortar o rodapé.
 - **O teto diário de voz aguenta um pico** ([#46](https://github.com/raabesmps/howler/issues/46), [ADR-008](docs/pt-BR/decisions/ADR-008-voice-budget.md)). Ele contava as vozes já feitas e depois gerava, então criações simultâneas liam o mesmo número e todas pagavam, e uma chamada que foi cobrada e depois falhou nunca era contada. Agora cada chamada ao provedor (uma nova tentativa inclusive) reserva a sua parte com uma instrução atômica antes de ser enviada, e só a devolve quando a conexão nem chegou a ser estabelecida. No teto o howler continua sendo criado sem voz do servidor, como antes. As tentativas aparecem no `howler:stats`.
 
-Próximo: refinar o layout.
-
 ## [1.0.0] - 2026-11-24
 
 A primeira versão: o produto inteiro, no ar em <https://howler.aquifunciona.dev.br>.
@@ -83,4 +85,5 @@ A primeira versão: o produto inteiro, no ar em <https://howler.aquifunciona.dev
 Veja as [notas da versão](docs/pt-BR/project/releases/v1.0.0.md): a VM de produção é pequena, o Sentry ainda não está ligado, o SSH está aberto para a internet e só o Chromium é testado.
 
 [Não lançado]: https://github.com/raabesmps/howler/compare/v1.0.0...HEAD
+[1.1.0]: https://github.com/raabesmps/howler/compare/v1.0.0...main
 [1.0.0]: https://github.com/raabesmps/howler/releases/tag/v1.0.0

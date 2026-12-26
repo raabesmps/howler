@@ -2,7 +2,7 @@
 
 # Howler
 
-**Write it. Send the link. It screams once, then burns.**
+**Write it. We scream it. It burns after it's heard.**
 
 [English](README.md) · [Português](README.pt-BR.md)
 
@@ -15,7 +15,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169e1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ed?logo=docker&logoColor=white)
 
-<img src="docs/assets/screens.png" alt="The six screens of Howler on a phone: writing the message, sharing the link, the closed envelope, the envelope screaming, the burn and the end screen" width="100%">
+<img src="docs/assets/screens.png" alt="Six screens of Howler on a phone: the first screen with its one-line pitch and the Hear an example button, the sealed link, the closed envelope with its loud-sound warning, the envelope screaming, the burn and the end screen with Scream back" width="100%">
 
 </div>
 
@@ -23,9 +23,20 @@ Howler is a one-time message with a temper. You write up to 140 characters and g
 
 **Try it:** <https://howler.aquifunciona.dev.br> (live, with the real voice). Start with the volume low: it is meant to be loud.
 
-<p align="center"><img src="docs/assets/demo.gif" alt="A screen recording of the whole product on a phone: typing the message, the link, the envelope opening and screaming with the words lighting up, the burn, the powder" width="260"></p>
+<p align="center"><img src="docs/assets/demo.gif" alt="A screen recording of the whole product on a phone: the first screen, hearing the example, typing a message, the sealed link, the envelope opening and screaming with the words lighting up, the burn and the end screen" width="260"></p>
 
 > Fan project. No affiliation with Warner Bros. or J.K. Rowling. The character is a tone, never an impersonation, and nothing here uses franchise names, art or sounds.
+
+## What v1.1 brought
+
+The theme was **understand it, measure it, hold the load** (epic [#41](https://github.com/raabesmps/howler/issues/41); the story is in the [v1.1.0 release notes](docs/project/releases/v1.1.0.md)).
+
+- **Hear an example** before sending anything, and **scream back** from the end screen, plus ready-made suggestions by occasion.
+- **Aggregate metrics that track nobody:** daily counters, no identifier, no IP, no cookie ([ADR-007](docs/decisions/ADR-007-aggregate-metrics.md)).
+- **A cost ceiling by reservation:** the daily voice limit is reserved before the call, so a burst cannot pass it ([ADR-008](docs/decisions/ADR-008-voice-budget.md)). **Idempotent creation:** a retry never makes a second howler or pays for a second voice ([ADR-009](docs/decisions/ADR-009-idempotent-create.md)).
+- **End-to-end tests on three engines:** Chromium runs all 80, WebKit (iPhone) and Firefox run the 43 critical ones.
+- **Sentry that cannot leak a secret,** proved on the serialized payload ([ADR-005](docs/decisions/ADR-005-error-monitoring.md)), and **SSH only through Google's IAP tunnel,** with port 22 closed ([ADR-011](docs/decisions/ADR-011-ssh-over-iap.md)).
+- **Dependabot, CodeQL and a restore that was tested,** with its time measured ([ADR-010](docs/decisions/ADR-010-offsite-backup.md)).
 
 ## How it works
 
@@ -60,7 +71,8 @@ The product is small; the interesting part is keeping its promises.
 | **The voice is a fixed character**, nobody picks the tone | A pinned snapshot of OpenAI's `gpt-audio` (voice Coral) acts the line as a comedy-sketch actress; the model's transcript must match the text word for word, otherwise it retries once and falls back to the browser's own voice. The audio is made once, when the howler is created, and the device cleans it and levels its loudness: no echo, no hiss, no ear pain ([ADR-002](docs/decisions/ADR-002-voice-approach.md)) |
 | **The envelope shakes with the voice** | The shaking is driven, every frame, by the real loudness of the audio (Web Audio analyser), so it hits on the stressed words and rests in the pauses |
 | **The burn is smooth on any phone** | A canvas burn (a per-pixel burn front, flame sprites, falling fragments, a heap of powder) watches its own frame time and steps down through four quality levels until it keeps up |
-| **Abuse and cost are bounded** | Per-IP limits (5 creations a minute and 40 a day, 30 reads a minute), a daily budget of server voices, a 140-character limit, requests over 8 KB refused at the edge |
+| **Abuse and cost are bounded** | Per-IP limits (5 creations a minute and 40 a day, 30 reads a minute), a daily budget of server voices, a 140-character limit, requests over 8 KB refused at the edge; the daily voice ceiling is reserved before the call ([ADR-008](docs/decisions/ADR-008-voice-budget.md)), and a retry never pays for a second voice ([ADR-009](docs/decisions/ADR-009-idempotent-create.md)) |
+| **Use is counted without tracking anyone** | Daily counters in PostgreSQL (created, opened, expired, reported, voice made or not), read with `php artisan howler:stats`. No identifier, no IP, no cookie, no device: the numbers cannot say who did what ([ADR-007](docs/decisions/ADR-007-aggregate-metrics.md)) |
 | **A failure never loses a message** | No voice, no problem: the browser reads it. A dropped connection while opening leaves the envelope closed and retryable. Every error has its own plain words |
 | **Error monitoring cannot leak the secrets** | Sentry is optional and scrubbed: the link token, the message, IPs, headers and breadcrumbs never leave the server or the page ([ADR-005](docs/decisions/ADR-005-error-monitoring.md)) |
 
@@ -91,8 +103,8 @@ One origin serves the site and the API, so there is no CORS, and the visitor's r
 | Frontend | Vue 3, Vite, TypeScript, vue-router (hash history, so the token never leaves the browser in a request), Web Audio API, Canvas 2D |
 | Backend | Laravel 13 on PHP 8.4, PostgreSQL 17 with ULID keys and `CHECK` constraints, the Laravel scheduler |
 | Voice | OpenAI `gpt-audio` through the chat completions API, generated server-side |
-| Infra | One Google Cloud VM, Docker Compose, Caddy (automatic HTTPS), images built in GitHub Actions and published to GHCR, manual deploys with an approval, over SSH, with a smoke test and automatic rollback |
-| Quality | PHPUnit on a real PostgreSQL, Vitest, Playwright (with axe for accessibility), Pint, ESLint and `vue-tsc` |
+| Infra | One Google Cloud VM, Docker Compose, Caddy (automatic HTTPS), images built in GitHub Actions and published to GHCR, manual deploys with an approval, through Google's IAP tunnel (port 22 is closed to the internet), with a smoke test and automatic rollback |
+| Quality | PHPUnit on a real PostgreSQL, Vitest, Playwright on Chromium, WebKit and Firefox (with axe for accessibility), Pint, ESLint, `vue-tsc`, CodeQL and Dependabot |
 
 ## Run it locally
 
@@ -113,12 +125,12 @@ For the real voice, put `OPENAI_API_KEY=…` in a git-ignored `.env.local` at th
 ```
 frontend/   Vue 3 app: views, components, the audio engine, the canvas burn, the API client
 backend/    Laravel API: actions, models, the voice service, the purge command, tests
-e2e/        Playwright tests (journey, single use, failures, sound, accessibility)
+e2e/        Playwright tests (journey, single use, failures, sound, accessibility, first visit)
 docker/     Dockerfiles: the development PHP image and the production app and web images
 deploy/     What runs on the server: compose file, Caddyfile, deploy, rollback, backup and setup scripts
 docs/       project/ guides/ decisions/ api/ design/ assets/, each with a Portuguese mirror in pt-BR/
 scripts/    Development helpers and the documentation checker
-.github/    CI (frontend, backend, e2e, images, docs) and the production deploy workflow
+.github/    CI (frontend, backend, e2e, images, docs), CodeQL, Dependabot, the SSH check and the production deploy workflow
 ```
 
 ## Quality
@@ -127,14 +139,14 @@ scripts/    Development helpers and the documentation checker
 |-------|------|--------|
 | Backend | PHPUnit on PostgreSQL | States and their database constraints, the four endpoints, rate limits, retention, the voice (OpenAI faked: any stray request fails the test), headers and CORS, the monitoring scrubber, the 12-process concurrency test |
 | Frontend | Vitest | The API client and its errors, error wording, text timing, audio helpers, the burn's performance budget |
-| End to end | Playwright, Chromium on a phone viewport | A real browser against the real stack: the journey, a second open from anywhere, connection failures, keyboard-only and reduced motion, the sound controls, axe checks on every screen |
-| Delivery | GitHub Actions | `frontend`, `backend`, `e2e` and `images` on every pull request; the Dockerfiles must build before anything reaches `main` |
+| End to end | Playwright: Chromium on a phone viewport (all 80 tests), WebKit with an iPhone profile and Firefox (the 43 critical ones) | A real browser against the real stack: the journey, a second open from anywhere, connection failures, keyboard-only and reduced motion, the sound controls, axe checks on every screen |
+| Delivery | GitHub Actions | `frontend`, `backend`, `e2e`, `images` and `docs` on every pull request, plus CodeQL; the Dockerfiles must build before anything reaches `main` |
 
 How to run each layer, what is deliberately not covered and the manual accessibility checklist are in the [testing guide](docs/guides/TESTING.md).
 
 ## Deployment
 
-Merging to `main` only builds and tests. **A release is a button that needs an approval:** you run the `Deploy production` workflow, GitHub asks the owner to approve the `production` environment, and only then the two images are built from a commit with a green CI, published to the GitHub registry and deployed to the VM over SSH with a pinned host key. A database dump is taken first. `deploy.sh` migrates, starts the new version and checks `/up`, and **if it is not healthy within about a minute it puts the previous version back by itself**. Then a smoke test lives a howler's whole life against the real site (create, look, open, open again, the closed doors, an expiry and the purge); if it fails, the previous version comes back too. Rolling back by hand works from the server (`rollback.sh`) or by deploying an older tag from the workflow. A daily dump is kept for 7 days. All of it, with the VM setup, the secrets and the troubleshooting table, is in the [deployment runbook](docs/guides/DEPLOYMENT.md).
+Merging to `main` only builds and tests. **A release is a button that needs an approval:** you run the `Deploy production` workflow, GitHub asks the owner to approve the `production` environment, and only then the two images are built from a commit with a green CI, published to the GitHub registry and deployed to the VM through Google's IAP tunnel (no SSH port is open to the internet) with a pinned host key. A database dump is taken first. `deploy.sh` migrates, starts the new version and checks `/up`, and **if it is not healthy within about a minute it puts the previous version back by itself**. Then a smoke test lives a howler's whole life against the real site (create, look, open, open again, the closed doors, an expiry and the purge); if it fails, the previous version comes back too. Rolling back by hand works from the server (`rollback.sh`) or by deploying an older tag from the workflow. A daily dump is kept for 7 days. All of it, with the VM setup, the secrets and the troubleshooting table, is in the [deployment runbook](docs/guides/DEPLOYMENT.md).
 
 ## Documentation
 
@@ -162,8 +174,8 @@ Everything is in English with a Portuguese tab. The [documentation index](docs/R
 | [ADR-007](docs/decisions/ADR-007-aggregate-metrics.md) | Aggregate metrics, without tracking anyone |
 | [ADR-008](docs/decisions/ADR-008-voice-budget.md) | The daily voice ceiling counts attempts and reserves them first |
 | [ADR-009](docs/decisions/ADR-009-idempotent-create.md) | Idempotent creation, and what it does to "only the hash is kept" |
-| [ADR-011](docs/decisions/ADR-011-ssh-over-iap.md) | SSH to the VM through Google's IAP tunnel |
 | [ADR-010](docs/decisions/ADR-010-offsite-backup.md) | No copy of the backup outside the VM (for now) |
+| [ADR-011](docs/decisions/ADR-011-ssh-over-iap.md) | SSH to the VM through Google's IAP tunnel |
 
 ## Status
 
@@ -178,8 +190,9 @@ The project is built in checkpoints, one pull request each, merged without squas
 | CP9 | Tests, accessibility and CI | done |
 | CP10 | Staging: images, deploy, rollback, monitoring | done |
 | CP11 | Production and launch: manual deploy with approval, smoke test, license | done, **v1.0.0** |
+| v1.1 | Understand it, measure it, hold the load (epic #41) | built; the release is made after the metrics have collected |
 
-Current details are in [docs/project/STATUS.md](docs/project/STATUS.md), and every release is in the [changelog](CHANGELOG.md) (the story of v1.0.0, with its known limits, is in its [release notes](docs/project/releases/v1.0.0.md)). Refining the layout is the next piece of work.
+Current details are in [docs/project/STATUS.md](docs/project/STATUS.md), and every release is in the [changelog](CHANGELOG.md) (the story of each release, with its known limits, is in the release notes of [v1.1.0](docs/project/releases/v1.1.0.md) and [v1.0.0](docs/project/releases/v1.0.0.md)). The next piece of work is closing v1.1: reading the first week of metrics, then the tag.
 
 ## License
 

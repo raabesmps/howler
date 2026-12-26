@@ -2,7 +2,7 @@
 
 [English](ADR-011-ssh-over-iap.md) · [Português](../pt-BR/decisions/ADR-011-ssh-over-iap.md)
 
-Status: accepted (2026-12-25), in rollout: the old road stays until the new one has proved itself
+Status: accepted and in force (2026-12-25); port 22 closed to the world and proved both ways
 Date: 2026-12-25
 
 ## Context
@@ -17,7 +17,7 @@ Reach port 22 through **Identity-Aware Proxy (IAP) TCP forwarding**, and allow p
 - **The service account has one role**, `roles/iap.tunnelResourceAccessor`, which lets it open a tunnel and nothing else.
 - **The login does not change**: the same `deploy` user, the same deploy key, the same pinned host key. IAP is only the road. The workflows use an ssh config (`howler-prod`) written by `deploy/ssh-config.sh`, with `gcloud compute start-iap-tunnel` as the `ProxyCommand`.
 - **The owner reaches the VM the same way** (`gcloud compute ssh --tunnel-through-iap`), so a change of her home address can never lock her out.
-- **Rollout is additive.** The workflows get an `ssh_path` input (`direct` by default, `iap`), a read-only workflow (`ssh-check`) proves the tunnel without deploying, a deploy of the version already running proves the whole path, and only then the world-open rule is **disabled** (not deleted). A small later pull request makes `iap` the default and removes `direct`.
+- **The rollout was additive, and is done.** The workflows briefly had a choice of road (`direct` or `iap`), a read-only workflow (`ssh-check`) proved the tunnel without deploying, a deploy of the version already running proved the whole path, and only then the world-open rule was **disabled** (not deleted). After that, `direct` was removed: the workflows use the tunnel only.
 
 ### `start-iap-tunnel` as the proxy command, not `gcloud compute ssh`
 
@@ -33,7 +33,7 @@ Reach port 22 through **Identity-Aware Proxy (IAP) TCP forwarding**, and allow p
 
 ## Consequences
 
-- The deploy path depends on three Google services (IAP, Security Token Service, IAM Credentials) in addition to GitHub. If they are down the deploy waits; `direct` stays available until the firewall is closed, and re-enabling the old rule is a firewall change that needs no SSH.
+- The deploy path depends on three Google services (IAP, Security Token Service, IAM Credentials) in addition to GitHub. If they are down the deploy waits. The way back is a firewall change that needs no SSH: re-enable the disabled rule (`gcloud compute firewall-rules update default-allow-ssh --no-disabled`) and the VM answers on 22 again, though the workflows would no longer use that road.
 - A deploy opens its SSH connections through `gcloud`, a few seconds slower in total.
 - The checklist of what the owner configures in Google Cloud and GitHub, with the tests and the way back, is [guides/SSH-IAP.md](../guides/SSH-IAP.md).
 

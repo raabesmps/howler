@@ -6,14 +6,14 @@ Why and what: the deploy connects to the VM over SSH from GitHub's runners, whos
 
 What does **not** change: the deploy user, the deploy key, the pinned host key and everything the scripts do on the VM. Only the road to port 22 changes. The workflows reach the VM as `howler-prod` (an ssh config written by [deploy/ssh-config.sh](../../deploy/ssh-config.sh)), by the road you pick when you run them: `direct` (the original) or `iap`.
 
-**The order matters, and the old road keeps working until the last step.** Everything below is the owner's to run in Google Cloud and GitHub; the code only reads the values.
+**This is how the VM is reached now, and how it was put in place:** the order mattered, and the old road kept working until the last step. Everything below is the owner's to run in Google Cloud and GitHub; the code only reads the values. Use it again to rebuild the setup, or to understand a failure.
 
 | Step | What | Reversible by |
 |------|------|---------------|
 | 1 to 6 | Google Cloud: APIs, service account, federation, one extra firewall rule | deleting what was created |
 | 7 | GitHub variables | deleting them |
 | 8 | Test: the SSH check workflow by IAP | nothing changed on the VM |
-| 9 | Test deploy by IAP (the version already running) | the deploy rolls itself back |
+| 9 | Test deploy (the version already running) | the deploy rolls itself back |
 | 10 | Closing port 22 to the world (needs your go) | one command |
 
 ## 1. Values
@@ -94,11 +94,11 @@ In the repository: **Settings → Secrets and variables → Actions → Variable
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | `howler-deployer@howler-23112026.iam.gserviceaccount.com` |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<NUMBER>/locations/global/workloadIdentityPools/github/providers/howler` |
 
-`PRODUCTION_SSH_KEY`, `PRODUCTION_SSH_KNOWN_HOSTS`, `PRODUCTION_SSH_USER` and `PRODUCTION_SSH_HOST` stay as they are: the key and the pinned host key are the same on both roads, and `PRODUCTION_SSH_HOST` is only used by `direct`.
+`PRODUCTION_SSH_KEY`, `PRODUCTION_SSH_KNOWN_HOSTS` and `PRODUCTION_SSH_USER` stay as they are: the key and the pinned host key are the same as before the tunnel. `PRODUCTION_SSH_HOST` is no longer used by anything and can be deleted.
 
 ## 8. Test 1: the SSH check by IAP (changes nothing on the VM)
 
-**Actions → SSH check → Run workflow** on `main`, `ssh_path` = `iap`, then approve the `production` environment. It logs in, prints the user, the host and the running tag, and fails unless the address the VM saw is inside `35.235.240.0/20`. Success looks like `the VM saw 35.235.x.x: the connection came through the IAP tunnel`.
+**Actions → SSH check → Run workflow** on `main`, then approve the `production` environment. It logs in, prints the user, the host and the running tag, and fails unless the address the VM saw is inside `35.235.240.0/20`. Success looks like `the VM saw 35.235.x.x: the connection came through the IAP tunnel`.
 
 If it fails, the message says where:
 
@@ -112,7 +112,7 @@ If it fails, the message says where:
 
 ## 9. Test 2: a deploy by IAP, of the version already running
 
-**Actions → Deploy production → Run workflow** on `main`, `ssh_path` = `iap`, and in `tag` the 12 characters printed as `running_tag` in test 1 (or `cat /opt/howler/.current_tag` on the VM). That redeploys the images that already run, so nothing changes for visitors, and it exercises the whole path: copy, dump, login to the registry, deploy, health check, smoke test, and the automatic rollback if the smoke fails. The summary names the road used.
+**Actions → Deploy production → Run workflow** on `main`, and in `tag` the 12 characters printed as `running_tag` in test 1 (or `cat /opt/howler/.current_tag` on the VM). That redeploys the images that already run, so nothing changes for visitors, and it exercises the whole path: copy, dump, login to the registry, deploy, health check, smoke test, and the automatic rollback if the smoke fails.
 
 ## 10. Close port 22 to the world (only with the owner's go, and only after tests 1 and 2 passed)
 
@@ -128,7 +128,7 @@ Then prove both sides:
 1. **From your computer the open road is shut:** `ssh -o ConnectTimeout=8 deploy@<the VM address>` times out.
 2. **The tunnel still works:** run the SSH check and the deploy by `iap` again; they pass. And `gcloud compute ssh $VM --zone=$ZONE --tunnel-through-iap` still gets you in.
 
-To go back: `gcloud compute firewall-rules update default-allow-ssh --no-disabled`. After a week without trouble, delete the rule. A small follow-up pull request then makes `iap` the default of the two workflows and removes the `direct` road and `PRODUCTION_SSH_HOST`.
+To go back: `gcloud compute firewall-rules update default-allow-ssh --no-disabled`. After a week without trouble, delete the rule.
 
 ## Good to know
 

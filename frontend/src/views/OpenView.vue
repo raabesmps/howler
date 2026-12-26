@@ -184,9 +184,10 @@ function burned(): void { endKind.value = 'burned'; phase.value = 'end' }
       </div>
       <div class="bottom">
         <p class="big display"><template v-if="recipient">{{ t('forName', { name: recipient }) }}<br /></template><em>{{ t('tapTheSeal') }}</em></p>
-        <p class="warn" role="note"><strong>{{ t('loudSound') }}</strong> {{ t('turnDown') }}</p>
+        <!-- right under the seal's call, large, so nobody burns it without reading: loud, and only once -->
+        <p class="warn" role="note"><strong>{{ t('loudSound') }}</strong> {{ t('onlyOnce') }}</p>
+        <p class="turn-down">{{ t('turnDown') }}</p>
         <SoundToggle />
-        <p class="foot">{{ t('onlyOnce') }}</p>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <ReportButton :token="token" />
         <FanNotice />
@@ -206,10 +207,10 @@ function burned(): void { endKind.value = 'burned'; phase.value = 'end' }
 </template>
 
 <style scoped>
-.open { position: relative; min-height: 100dvh; }
+.open { position: relative; min-height: var(--page-h, 100dvh); }
 .loading { padding-top: 40dvh; color: var(--muted); }
 
-.closed { position: absolute; inset: 0; min-height: 100dvh; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; padding-top: 92px; }
+.closed { position: absolute; inset: 0; min-height: var(--page-h, 100dvh); overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; padding-top: 92px; }
 /* The envelope takes the room the text leaves, never more: on a short screen (an iPhone with its browser bars) it gets smaller, it does not run under the words. */
 .stage { position: relative; flex: 1 1 0; min-height: 210px; }
 /* the theatre: the scream and the burn are always dark, in either theme, and cover the whole window, so no edge of a column shows */
@@ -224,12 +225,13 @@ function burned(): void { endKind.value = 'burned'; phase.value = 'end' }
 .big { font: 700 34px/1.05 var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; }
 .big em { color: var(--accent); }
 .problem { color: var(--warn); font-size: 14px; }
-.problem-screen { min-height: 100dvh; padding: var(--space-5) var(--gutter); display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); text-align: center; }
+.problem-screen { min-height: var(--page-h, 100dvh); padding: var(--space-5) var(--gutter); display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); text-align: center; }
 .problem-screen .sub { color: var(--muted); }
 
 .scream { background: radial-gradient(340px 380px at 50% 72%, #3a1308 0%, transparent 100%), #0e0907; }
 .mute { position: absolute; top: var(--space-4); right: max(var(--space-4), calc((100vw - 520px) / 2 + var(--space-4))); z-index: 6; }
-.warn { color: var(--warn); font-size: 15px; }
-.warn strong { color: var(--text); }
+.warn { margin-top: var(--space-2); padding: var(--space-2) var(--space-4); border: 1.5px solid var(--warn); border-radius: var(--radius-s); color: var(--text); font: 600 18px/1.25 var(--font-ui); text-wrap: balance; }
+.warn strong { color: var(--warn); }
+.turn-down { color: var(--muted); font-size: 14px; }
 .burning { background: radial-gradient(340px 300px at 50% 45%, #1a0d08 0%, transparent 100%), #0c0807; }
 </style>

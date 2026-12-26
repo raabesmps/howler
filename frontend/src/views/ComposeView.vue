@@ -74,7 +74,11 @@ async function seal(): Promise<void> {
     </header>
 
     <div class="stage">
-      <p class="tagline">{{ t('tagline') }}</p>
+      <!-- what this is, before anything else: write it, it is screamed, it burns. The rule (once, 7 days) is secondary, under the button. -->
+      <div class="intro">
+        <h1 class="pitch display">{{ t('pitch') }}</h1>
+        <p v-if="isReply" class="reply-note">{{ t('replyNote') }}</p>
+      </div>
       <div class="paper">
         <div class="tape" />
         <label class="to"><span>{{ t('to') }}</span><input v-model="recipient" :maxlength="MAX_NAME" :placeholder="t('toPlaceholder')" :aria-label="t('toLabel')" autocomplete="off" data-clarity-mask="true" data-hj-suppress /></label>
@@ -89,13 +93,18 @@ async function seal(): Promise<void> {
 
       <div class="actions">
         <p v-if="error" class="err" role="alert">{{ error }}</p>
-        <button class="btn" type="button" :disabled="!canSeal" @click="seal">{{ busy ? t('sealing') : t('seal') }}</button>
+        <button class="btn" type="button" :disabled="!canSeal" :aria-busy="busy" @click="seal">{{ busy ? t('sealing') : t('seal') }}</button>
         <p v-if="busy" class="wait" role="status">{{ t('sealingWait') }}</p>
+        <!-- the best explanation of the product is hearing it: a real button, secondary to "Seal it" -->
         <button
-          ref="exampleButton" class="example-link" type="button"
+          ref="exampleButton" class="example" type="button"
           @pointerenter="loadExampleVoice(lang)" @focus="loadExampleVoice(lang)" @touchstart.passive="loadExampleVoice(lang)"
           @click="exampleDone = ''; unlockAudio(); exampleOpen = true"
-        >{{ t('hearExample') }} <span class="loud">· {{ t('loudSound') }}</span></button>
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
+          <span>{{ t('hearExample') }}</span><small>{{ t('loudSound') }}</small>
+        </button>
+        <p class="rule">{{ t('tagline') }}</p>
         <p class="sr-only" role="status">{{ exampleDone }}</p>
       </div>
     </div>
@@ -106,15 +115,18 @@ async function seal(): Promise<void> {
 </template>
 
 <style scoped>
-.compose { min-height: 100dvh; display: flex; flex-direction: column; }
-.top { display: flex; align-items: baseline; padding: var(--space-5) var(--gutter) var(--space-3); }
-.tagline { color: var(--muted); font-size: 13px; text-align: center; margin-bottom: var(--space-2); }
+.compose { min-height: var(--page-h, 100dvh); display: flex; flex-direction: column; }
+.top { display: flex; align-items: baseline; padding: var(--space-4) var(--gutter) var(--space-3); }
 
 /* the note and its button sit together in the middle of the screen: a note you hold, not a page to fill */
-.stage { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--space-5); padding: 0 var(--space-5); }
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); padding: 0 var(--space-5); }
+.intro { text-align: center; padding-bottom: var(--space-2); } /* room for the tape that sticks out above the paper */
+.pitch { font: 700 23px/1.2 var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; text-wrap: balance; }
+.reply-note { margin-top: var(--space-2); color: var(--text); font-size: 14px; line-height: 1.4; text-wrap: balance; }
 
+/* the paper takes the height the other parts leave (never less than a few lines of handwriting), so the screen fits instead of scrolling */
 .paper {
-  position: relative; display: flex; flex-direction: column; height: clamp(320px, 50dvh, 400px);
+  position: relative; display: flex; flex-direction: column; flex: 1 1 0; min-height: 200px; max-height: 400px;
   padding: var(--space-5) var(--space-5) var(--space-4);
   background: var(--paper-100); color: var(--ink-900); border-radius: 2px;
   transform: rotate(-0.8deg); box-shadow: 0 18px 0 -8px var(--shade);
@@ -122,13 +134,13 @@ async function seal(): Promise<void> {
 .tape { position: absolute; top: -12px; left: 50%; width: 90px; height: 26px; margin-left: -45px; background: rgba(200, 164, 106, 0.55); transform: rotate(-3deg); z-index: 3; }
 .to { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 8px; border-bottom: 1.5px solid rgba(27, 22, 18, 0.35); padding-bottom: 6px; font: 600 15px/1 var(--font-ui); color: rgba(27, 22, 18, 0.65); }
 .to input { flex: 1; min-width: 0; border: 0; background: transparent; font: italic 600 22px/1.2 var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; color: var(--ink-900); padding: 4px 0; }
-.to input::placeholder { color: rgba(27, 22, 18, 0.35); }
+.to input::placeholder { color: rgba(27, 22, 18, 0.62); }
 textarea {
   position: relative; z-index: 1; flex: 1; width: 100%; margin-top: var(--space-3); padding: 0; border: 0; background: transparent; resize: none;
   font: 700 30px/1.2 var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; color: var(--ink-900);
   transition: font-size var(--dur-base) var(--ease-out);
 }
-textarea::placeholder { color: rgba(27, 22, 18, 0.32); }
+textarea::placeholder { color: rgba(27, 22, 18, 0.62); } /* 4.7:1 on the paper (it was 2:1): a placeholder is text people have to read */
 textarea:focus-visible, .to input:focus-visible { outline: none; }
 .meta { position: relative; z-index: 2; display: flex; justify-content: space-between; padding-top: var(--space-3); font: 600 13px/1 var(--font-ui); color: var(--paper-100); }
 .meta span { padding: 4px 8px; border-radius: var(--radius-s); background: rgba(18, 13, 10, 0.86); } /* a real backdrop, so the text keeps its contrast on the paper at any length */
@@ -138,9 +150,14 @@ textarea:focus-visible, .to input:focus-visible { outline: none; }
 .suggestions.off { visibility: hidden; }
 .chip { min-height: 44px; padding: 0 var(--space-3); border-radius: 999px; border: 1px solid var(--muted); background: transparent; color: var(--text); font: 600 14px/1 var(--font-ui); }
 .actions { display: flex; flex-direction: column; gap: var(--space-2); }
+.example {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-4);
+  border-radius: var(--radius-s); border: 2px solid var(--text); background: transparent; color: var(--text); font: 600 16px/1 var(--font-ui);
+}
+.example:hover { background: rgba(127, 127, 127, 0.12); }
+.example small { color: var(--muted); font: 500 13px/1 var(--font-ui); }
+.rule { color: var(--muted); font-size: 13px; text-align: center; }
 .notice { padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); }
 .wait { color: var(--muted); font-size: 13px; text-align: center; }
 .err { color: var(--warn); font-size: 14px; text-align: center; }
-.example-link { align-self: center; min-height: 44px; padding: 0 var(--space-3); background: transparent; border: 0; color: var(--text); font: 600 14px/1 var(--font-ui); text-decoration: underline; text-underline-offset: 3px; }
-.example-link .loud { color: var(--muted); font-weight: 500; text-decoration: none; display: inline-block; }
 </style>

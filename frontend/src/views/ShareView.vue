@@ -14,6 +14,8 @@ const recipient = computed(() => (typeof route.query.to === 'string' ? route.que
 const link = computed(() => new URL(router.resolve({ name: 'open', params: { token: props.token } }).href, location.href).toString())
 const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 const copied = ref(false)
+// Without the system share sheet (most computers), WhatsApp is the way a link usually travels: one extra link, in the same row.
+const whatsapp = computed(() => `https://wa.me/?text=${encodeURIComponent(`${t('shareText')} ${link.value}`)}`)
 
 async function share(): Promise<void> {
   try {
@@ -51,7 +53,7 @@ async function copy(): Promise<void> {
     </div>
 
     <h1 class="title display">{{ t('sealed') }}</h1>
-    <p class="hint">{{ t('sealedHint') }}</p>
+    <p class="hint">{{ t('sealedExpires') }} {{ t('sealedHint') }}</p>
 
     <div class="actions">
       <button v-if="canShare" class="act primary" type="button" @click="share">
@@ -63,6 +65,10 @@ async function copy(): Promise<void> {
         <svg v-else viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
         {{ copied ? t('copied') : t('copyLink') }}
       </button>
+      <a v-if="!canShare" class="act" :href="whatsapp" target="_blank" rel="noopener noreferrer" :aria-label="t('sharedOnWhatsapp')">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5.2A8.5 8.5 0 1 1 21 11.5z" /></svg>
+        {{ t('whatsapp') }}
+      </a>
     </div>
     <button class="link" type="button" @click="router.push({ name: 'compose' })">{{ t('writeAnother') }}</button>
     <div class="spacer" />
@@ -71,7 +77,7 @@ async function copy(): Promise<void> {
 </template>
 
 <style scoped>
-.share { min-height: 100dvh; padding: var(--space-5) var(--gutter) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+.share { min-height: var(--page-h, 100dvh); padding: var(--space-5) var(--gutter) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
 .stage { margin-top: var(--space-5); }
 .addr { position: absolute; left: 22px; bottom: 58px; z-index: 2; font: italic 700 20px/1.1 var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; color: var(--paper-100); }
 .addr span { display: block; margin-bottom: 4px; font: 600 11px/1 var(--font-ui); font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
@@ -82,16 +88,16 @@ async function copy(): Promise<void> {
 .title { margin-top: var(--space-5); text-align: center; font: 600 22px/1.2 var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; }
 .hint { text-align: center; color: var(--muted); font-size: 15px; }
 .spacer { flex: 1; min-height: var(--space-4); }
-.actions { display: flex; justify-content: center; gap: var(--space-3); margin-top: var(--space-4); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-4); }
 .act {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--space-5);
-  border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: var(--text);
+  border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: var(--text); text-decoration: none;
   font: 600 15px/1 var(--font-ui); transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
 }
 .act:hover { border-color: var(--muted); }
 .act:active { transform: scale(0.97); }
 .act.primary { background: var(--ember-500); border-color: var(--ember-500); color: var(--ink-900); box-shadow: 0 6px 18px -6px rgba(255, 91, 31, 0.6); }
 .act.primary:hover { background: #ff6d36; }
-.act.done { border-color: #7bd389; color: #7bd389; background: rgba(123, 211, 137, 0.1); box-shadow: none; }
+.act.done { border-color: var(--ok); color: var(--ok); background: rgba(123, 211, 137, 0.1); box-shadow: none; }
 .link { align-self: center; margin-top: var(--space-2); }
 </style>

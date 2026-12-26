@@ -29,6 +29,7 @@
   --muted: var(--ash-400);
   --line: var(--char-700);
   --warn: var(--flare-400);
+  --ok: #7bd389; /* "done" green; the light theme needs a deeper one to be readable */
   --accent: var(--ember-500); /* ember-coloured text; the light theme needs a deeper one to be readable */
   --shade: rgba(0, 0, 0, 0.5);
   --glow: #2a1410;
@@ -49,6 +50,7 @@
   --line: #d6ccba;
   --warn: #a24b00;
   --accent: #b3330a;
+  --ok: #1d6b2c;
   --shade: rgba(70, 45, 20, 0.28);
   --glow: rgba(181, 57, 26, 0.16);
   --paper-100: #fffdf6; /* the note and the letter are a little brighter than the page */

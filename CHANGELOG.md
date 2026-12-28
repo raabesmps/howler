@@ -6,9 +6,9 @@ All notable changes to Howler. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
-## [1.1.0] - not yet tagged
+## [1.1.0] - 2026-12-28
 
-Understand it, measure it, hold the load: the first visit explains itself, the product can be heard before it is sent, the numbers and the cost have a ceiling, and the engineering is proved on three browser engines. The date is set when the tag is made.
+Understand it, measure it, hold the load: the first visit explains itself, the product can be heard before it is sent, the numbers and the cost have a ceiling, and the engineering is proved on three browser engines.
 
 ### Added
 - **SSH to the VM through Google's IAP tunnel** ([#49](https://github.com/raabesmps/howler/issues/49), [ADR-011](docs/decisions/ADR-011-ssh-over-iap.md)): the deploy workflow signs in to Google Cloud with Workload Identity Federation (no stored key, accepted only for this repository's `production` environment) and reaches port 22 through the tunnel, with the same deploy key and pinned host key as before, so the firewall can allow port 22 from Google's IAP range alone. The owner's checklist is [SSH-IAP.md](docs/guides/SSH-IAP.md).
@@ -84,6 +84,6 @@ The first release: the whole product, live at <https://howler.aquifunciona.dev.b
 ### Known limits
 See the [release notes](docs/project/releases/v1.0.0.md): the production VM is small, Sentry is not switched on yet, SSH is open to the internet, and only Chromium is tested.
 
-[Unreleased]: https://github.com/raabesmps/howler/compare/v1.0.0...HEAD
-[1.1.0]: https://github.com/raabesmps/howler/compare/v1.0.0...main
+[Unreleased]: https://github.com/raabesmps/howler/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/raabesmps/howler/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/raabesmps/howler/releases/tag/v1.0.0

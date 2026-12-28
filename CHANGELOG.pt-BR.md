@@ -6,9 +6,9 @@ Todas as mudanças relevantes do Howler. O formato segue o [Keep a Changelog](ht
 
 ## [Não lançado]
 
-## [1.1.0] - ainda sem tag
+## [1.1.0] - 2026-12-28
 
-Entender, medir, aguentar: a primeira visita se explica sozinha, dá para ouvir o produto antes de enviar, os números e o custo têm teto, e a engenharia é provada em três motores de navegador. A data é definida quando a tag é criada.
+Entender, medir, aguentar: a primeira visita se explica sozinha, dá para ouvir o produto antes de enviar, os números e o custo têm teto, e a engenharia é provada em três motores de navegador.
 
 ### Adicionado
 - **SSH para a VM pelo túnel IAP do Google** ([#49](https://github.com/raabesmps/howler/issues/49), [ADR-011](docs/pt-BR/decisions/ADR-011-ssh-over-iap.md)): o workflow de deploy entra no Google Cloud com Workload Identity Federation (sem chave guardada, aceita só para o ambiente `production` deste repositório) e chega na porta 22 pelo túnel, com a mesma chave de deploy e a mesma chave de host fixada de antes, então o firewall pode liberar a porta 22 só para a faixa do IAP do Google. A checklist da dona é [SSH-IAP.md](docs/pt-BR/guides/SSH-IAP.md).
@@ -84,6 +84,6 @@ A primeira versão: o produto inteiro, no ar em <https://howler.aquifunciona.dev
 ### Limites conhecidos
 Veja as [notas da versão](docs/pt-BR/project/releases/v1.0.0.md): a VM de produção é pequena, o Sentry ainda não está ligado, o SSH está aberto para a internet e só o Chromium é testado.
 
-[Não lançado]: https://github.com/raabesmps/howler/compare/v1.0.0...HEAD
-[1.1.0]: https://github.com/raabesmps/howler/compare/v1.0.0...main
+[Não lançado]: https://github.com/raabesmps/howler/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/raabesmps/howler/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/raabesmps/howler/releases/tag/v1.0.0

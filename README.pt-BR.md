@@ -190,9 +190,9 @@ O projeto é construído em checkpoints, um pull request cada, mergeado sem squa
 | CP9 | Testes, acessibilidade e CI | feito |
 | CP10 | Staging: imagens, deploy, rollback, monitoramento | feito |
 | CP11 | Produção e lançamento: deploy manual com aprovação, teste de fumaça, licença | feito, **v1.0.0** |
-| v1.1 | Entender, medir, aguentar (épico #41) | construída; a versão sai depois de as métricas coletarem |
+| v1.1 | Entender, medir, aguentar (épico #41) | feito, **v1.1.0** |
 
-Os detalhes atuais estão em [docs/pt-BR/project/STATUS.md](docs/pt-BR/project/STATUS.md), e cada versão está no [changelog](CHANGELOG.pt-BR.md) (a história de cada versão, com os seus limites conhecidos, está nas notas da [v1.1.0](docs/pt-BR/project/releases/v1.1.0.md) e da [v1.0.0](docs/pt-BR/project/releases/v1.0.0.md)). O próximo trabalho é fechar a v1.1: ler a primeira semana de métricas e depois a tag.
+Os detalhes atuais estão em [docs/pt-BR/project/STATUS.md](docs/pt-BR/project/STATUS.md), e cada versão está no [changelog](CHANGELOG.pt-BR.md) (a história de cada versão, com os seus limites conhecidos, está nas notas da [v1.1.0](docs/pt-BR/project/releases/v1.1.0.md) e da [v1.0.0](docs/pt-BR/project/releases/v1.0.0.md)). A primeira semana de números está nas [notas da v1.1.0](docs/pt-BR/project/releases/v1.1.0.md).
 
 ## Licença
 

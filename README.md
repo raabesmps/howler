@@ -190,9 +190,9 @@ The project is built in checkpoints, one pull request each, merged without squas
 | CP9 | Tests, accessibility and CI | done |
 | CP10 | Staging: images, deploy, rollback, monitoring | done |
 | CP11 | Production and launch: manual deploy with approval, smoke test, license | done, **v1.0.0** |
-| v1.1 | Understand it, measure it, hold the load (epic #41) | built; the release is made after the metrics have collected |
+| v1.1 | Understand it, measure it, hold the load (epic #41) | done, **v1.1.0** |
 
-Current details are in [docs/project/STATUS.md](docs/project/STATUS.md), and every release is in the [changelog](CHANGELOG.md) (the story of each release, with its known limits, is in the release notes of [v1.1.0](docs/project/releases/v1.1.0.md) and [v1.0.0](docs/project/releases/v1.0.0.md)). The next piece of work is closing v1.1: reading the first week of metrics, then the tag.
+Current details are in [docs/project/STATUS.md](docs/project/STATUS.md), and every release is in the [changelog](CHANGELOG.md) (the story of each release, with its known limits, is in the release notes of [v1.1.0](docs/project/releases/v1.1.0.md) and [v1.0.0](docs/project/releases/v1.0.0.md)). The first week of numbers is in the [v1.1.0 release notes](docs/project/releases/v1.1.0.md).
 
 ## License
 
